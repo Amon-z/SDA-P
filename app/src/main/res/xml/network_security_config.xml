@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  同步目标可能是局域网里的 NAS（很多只提供 http），因此允许明文 HTTP。
+  风险与提醒：http 下账号密码是明文传输，界面上会提示"建议使用 https"。
+  如果要彻底禁止明文，把 cleartextTrafficPermitted 改成 false 即可。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -34,19 +34,50 @@ class BackupRepository @Inject constructor(
         encodeDefaults = true
     }
 
+    // ---- 供同步模块复用的编解码与数据集读写 ----
+
+    fun encode(payload: BackupPayload): String = json.encodeToString(BackupPayload.serializer(), payload)
+
+    fun decode(text: String): BackupPayload? = runCatching {
+        json.decodeFromString(BackupPayload.serializer(), text)
+    }.getOrNull()
+
+    /** 当前完整数据集快照 */
+    suspend fun buildPayload(): BackupPayload = BackupPayload(
+        appVersion = BuildConfig.VERSION_NAME,
+        exportedAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+        shiftTypes = db.shiftTypeDao().getAll(),
+        shifts = db.shiftDao().getAllOnce(),
+        alarms = db.alarmDao().getAll(),
+        reminderRules = db.reminderRuleDao().getAll(),
+        rotationPatterns = db.rotationPatternDao().getAll()
+    )
+
+    /** 用给定快照整体替换本地数据（事务内，失败回滚）；返回写入的排班条数 */
+    suspend fun applyPayload(payload: BackupPayload): Int {
+        db.withTransaction {
+            db.shiftDao().deleteAll()
+            db.alarmDao().deleteAll()
+            db.reminderRuleDao().deleteAll()
+            db.rotationPatternDao().deleteAll()
+            db.shiftTypeDao().deleteAll()
+
+            if (payload.shiftTypes.isNotEmpty()) db.shiftTypeDao().insertAll(payload.shiftTypes)
+            payload.shifts.forEach { db.shiftDao().insert(it) }
+            payload.alarms.forEach { db.alarmDao().insert(it) }
+            payload.reminderRules.forEach { db.reminderRuleDao().upsert(it) }
+            if (payload.rotationPatterns.isNotEmpty()) {
+                db.rotationPatternDao().insertAll(payload.rotationPatterns)
+            }
+        }
+        return payload.shifts.size
+    }
+
     private fun exportDir(): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "backups").apply { mkdirs() }
 
     suspend fun export(): File = withContext(Dispatchers.IO) {
-        val payload = BackupPayload(
-            appVersion = BuildConfig.VERSION_NAME,
-            exportedAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
-            shiftTypes = db.shiftTypeDao().getAll(),
-            shifts = db.shiftDao().getAllOnce(),
-            alarms = db.alarmDao().getAll(),
-            reminderRules = db.reminderRuleDao().getAll(),
-            rotationPatterns = db.rotationPatternDao().getAll()
-        )
+        val payload = buildPayload()
         val file = File(
             exportDir(),
             // 注意：文件名带时分，必须用 LocalDateTime——LocalDate 没有小时字段，格式化会抛异常
@@ -54,7 +85,7 @@ class BackupRepository @Inject constructor(
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))
             }.json"
         )
-        file.writeText(json.encodeToString(BackupPayload.serializer(), payload))
+        file.writeText(encode(payload))
         file
     }
 
@@ -77,21 +108,7 @@ class BackupRepository @Inject constructor(
         }
 
         try {
-            db.withTransaction {
-                db.shiftDao().deleteAll()
-                db.alarmDao().deleteAll()
-                db.reminderRuleDao().deleteAll()
-                db.rotationPatternDao().deleteAll()
-                db.shiftTypeDao().deleteAll()
-
-                if (payload.shiftTypes.isNotEmpty()) db.shiftTypeDao().insertAll(payload.shiftTypes)
-                payload.shifts.forEach { db.shiftDao().insert(it) }
-                payload.alarms.forEach { db.alarmDao().insert(it) }
-                payload.reminderRules.forEach { db.reminderRuleDao().upsert(it) }
-                if (payload.rotationPatterns.isNotEmpty()) {
-                    db.rotationPatternDao().insertAll(payload.rotationPatterns)
-                }
-            }
+            applyPayload(payload)
             RestoreResult(
                 success = true,
                 message = "已恢复 ${payload.shifts.size} 条排班、${payload.shiftTypes.size} 个班次类型",

@@ -20,3 +20,6 @@ app/debug/
 *.keystore
 keystore_base64.txt
 keystore.properties
+
+# ===== 本机 WebDAV 测试服务的运行时数据（P6 联调用）=====
+tools/_webdav_root/

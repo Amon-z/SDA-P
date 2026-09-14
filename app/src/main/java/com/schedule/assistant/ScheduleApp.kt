@@ -1,6 +1,8 @@
 package com.schedule.assistant
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import com.schedule.assistant.data.repository.ShiftTypeRepository
 import com.schedule.assistant.data.repository.RotationPatternRepository
 import com.schedule.assistant.service.ReminderCoordinator
@@ -12,7 +14,17 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
-class ScheduleApp : Application() {
+class ScheduleApp : Application(), Configuration.Provider {
+
+    @Inject
+    lateinit var workerFactory: HiltWorkerFactory
+
+    /** 让 WorkManager 用 Hilt 创建 Worker（自动同步用） */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setWorkerFactory(workerFactory)
+            .build()
+
 
     @Inject
     lateinit var shiftTypeRepository: ShiftTypeRepository

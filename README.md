@@ -1,6 +1,6 @@
 > **⚠️ 本仓库已完成技术栈迁移（2026-09）**
 >
-> 当前代码已从「Java + XML 界面」整体迁移到 **Kotlin + Jetpack Compose + Hilt + Room + Flow**，最新版本 **v1.5.0**。
+> 当前代码已从「Java + XML 界面」整体迁移到 **Kotlin + Jetpack Compose + Hilt + Room + Flow**，最新版本 **v1.6.0**（已含云盘 / NAS 同步）。
 >
 > - 使用与安装说明：[dist/安装说明.md](dist/安装说明.md)
 > - 更新日志：[CHANGELOG.md](CHANGELOG.md)

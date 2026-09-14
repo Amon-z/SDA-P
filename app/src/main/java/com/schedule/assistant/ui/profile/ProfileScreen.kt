@@ -45,6 +45,8 @@ fun ProfileScreen(
     var confirmClear by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val syncSettings by viewModel.syncSettings.collectAsStateWithLifecycle()
+    val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
 
     // 选择备份文件（走系统文件选择器，不需要存储权限）
     val pickBackup = rememberLauncherForActivityResult(
@@ -128,6 +130,17 @@ fun ProfileScreen(
                 }
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ---- 云盘 / NAS 同步（P6）----
+        SyncCard(
+            settings = syncSettings,
+            message = syncMessage,
+            onSave = viewModel::saveSyncSettings,
+            onTest = viewModel::testSyncConnection,
+            onSyncNow = viewModel::syncNow
+        )
 
         Spacer(Modifier.height(12.dp))
 
