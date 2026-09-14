@@ -113,8 +113,9 @@ fun ProfileScreen(
                 InfoRow("数据库", "Room (schedule_assistant_v2)")
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "本版本为技术栈迁移版：数据层与界面已全部重写为 Kotlin + Compose；" +
-                        "旧版本的数据不会自动迁移，闹钟的系统级调度将在下一阶段接入。",
+                    "提醒已接入系统闹钟：给班次类型设好提前量，排完班就会自动提醒；" +
+                        "班表一改，提醒跟着重排，重启手机后也会自动恢复。" +
+                        "旧版本（1.2.x）的数据不会自动迁移到新数据库。",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
