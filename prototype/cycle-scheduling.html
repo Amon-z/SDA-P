@@ -219,13 +219,7 @@ html[data-theme="dark"] .toast{background:#2B3039}
           </div>
         </div>
         <div class="plist" id="pickList"></div>
-        <div class="sep" style="margin:10px 0"></div>
-        <div class="spread">
-          <div class="small">这天班次的<b>权重</b>：<span class="tiny" id="wHint"></span></div>
-          <div class="stepper">
-            <button id="wMinus">−</button><b id="wVal">2</b><button id="wPlus">+</button>
-          </div>
-        </div>
+        <div class="tiny" id="pickNote" style="margin-top:9px;line-height:1.7"></div>
       </div>
 
       <div class="row" style="margin-top:8px">
@@ -305,7 +299,7 @@ html[data-theme="dark"] .toast{background:#2B3039}
       <div class="tiny" style="line-height:1.9">
         <b>1. 周期是第一入口。</b>定义 N 天一轮，每天一个班次（或休息），从周期起点开始无限循环。<br>
         <b>2. 休息日 = 周末 + 法定节假日。</b>调休上班日不算休息日。周末整天在日历上标出来了。<br>
-        <b>3. 撞车看权重。</b>周期里的班次带权重（默认 2），休息日带权重（默认 1）。同一天两边都有时，<b>权重大的生效</b>；权重相等按休息处理。所以默认情况排班会盖过周末。<br>
+        <b>3. 撞车看权重。</b>权重设在<b>班次类型</b>上（新建/编辑班次时设置，默认 2），休息日也有权重（默认 1）。同一天两边都有时，<b>权重大的生效</b>；权重相等按休息算。所以默认情况排班会盖过周末。<br>
         <b>4. 一天一个班。</b>不排多班次；日历每格最多一个班。<br>
         <b>5. 班次改了不用重做周期。</b>改完重新「按周期铺排」就覆盖重排；想清空就「清除所有排班」。手工改过的日子（✎）在重排时会保留。
       </div>
@@ -356,7 +350,7 @@ const HOLIDAYS = {
  * ============================================================ */
 const PALETTE = ["#2196F3","#7C4DFF","#FF9800","#26A69A","#EF5350","#8D6E63","#546E7A","#D81B60","#3949AB","#00897B"];
 const WEEKDAYS = ["一","二","三","四","五","六","日"];
-const STORE_KEY = "sa-cycle-demo-v2";
+const STORE_KEY = "sa-cycle-demo-v3";
 const DEF_SHIFT_WEIGHT = 2;
 const DEF_REST_WEIGHT = 1;
 const MAX_WEIGHT = 9;
@@ -397,18 +391,14 @@ function defaultState(){
   const t = todayISO();
   return {
     theme: "light",
+    // 权重挂在班次类型上：和休息日撞在同一天时，谁的权重大谁生效
     shiftTypes: [
-      { id: "t_xz", name: "行政班", start: "08:00", end: "18:00", color: "#2196F3" },
-      { id: "t_hx", name: "护学岗", start: "07:00", end: "09:00", color: "#FF9800" },
-      { id: "t_24", name: "24小时", start: "08:00", end: "08:00", color: "#7C4DFF" }
+      { id: "t_xz", name: "行政班", start: "08:00", end: "18:00", color: "#2196F3", weight: DEF_SHIFT_WEIGHT },
+      { id: "t_hx", name: "护学岗", start: "07:00", end: "09:00", color: "#FF9800", weight: DEF_SHIFT_WEIGHT },
+      { id: "t_24", name: "24小时", start: "08:00", end: "08:00", color: "#7C4DFF", weight: DEF_SHIFT_WEIGHT }
     ],
-    // 周期：每天一个条目。typeId = null 表示周期里这天休息；weight 是该班次的权重
-    cycle: [
-      { typeId: "t_xz", weight: DEF_SHIFT_WEIGHT },
-      { typeId: "t_xz", weight: DEF_SHIFT_WEIGHT },
-      { typeId: "t_hx", weight: DEF_SHIFT_WEIGHT },
-      { typeId: "t_24", weight: DEF_SHIFT_WEIGHT }
-    ],
+    // 周期：每天就是"哪个班次"或 null（休息）
+    cycle: ["t_xz", "t_xz", "t_hx", "t_24"],
     patternName: "四天一轮",
     anchor: t,
     restOn: true,                 // 周末与法定节假日算休息日
@@ -434,12 +424,13 @@ function load(){
     const base = defaultState();
     const st = Object.assign(base, o || {});
     // 兜底：老结构或坏数据
-    if (!Array.isArray(st.cycle) || !st.cycle.length) st.cycle = base.cycle;
-    st.cycle = st.cycle.map(function(e){
-      if (e && typeof e === "object") return { typeId: e.typeId || null, weight: clampW(e.weight) };
-      return { typeId: e || null, weight: DEF_SHIFT_WEIGHT };
-    });
-    if (!st.shiftTypes || !st.shiftTypes.length) st.shiftTypes = base.shiftTypes;
+    st.shiftTypes = (Array.isArray(st.shiftTypes) && st.shiftTypes.length ? st.shiftTypes : base.shiftTypes)
+      .map(function(t){
+        t.weight = clampW(t.weight == null ? DEF_SHIFT_WEIGHT : t.weight);
+        return t;
+      });
+    st.cycle = (Array.isArray(st.cycle) && st.cycle.length ? st.cycle : base.cycle)
+      .map(function(e){ return (e && typeof e === "object") ? (e.typeId || null) : (e || null); });
     if (!st.anchor) st.anchor = todayISO();
     return st;
   }catch(e){ return null; }
@@ -460,9 +451,10 @@ function cycleIndexOf(dateStr){
   if (!len) return null;
   return mod(dayDiff(S.anchor, dateStr), len);
 }
+/** 这天在周期里安排的班次 id；null = 休息 */
 function entryOf(dateStr){
   const i = cycleIndexOf(dateStr);
-  return (i === null) ? null : (S.cycle[i] || { typeId: null, weight: DEF_SHIFT_WEIGHT });
+  return (i === null) ? null : (S.cycle[i] || null);
 }
 function typeById(id){ return S.shiftTypes.find(function(t){ return t.id === id; }) || null; }
 function typeName(id){ const t = typeById(id); return t ? t.name : "休息"; }
@@ -503,21 +495,20 @@ function weekendLabel(dateStr){
  *   { kind:'rest',  reason }          休息
  */
 function resolve(dateStr){
-  const e = entryOf(dateStr);
+  const id = entryOf(dateStr);
+  const t = id ? typeById(id) : null;
   const rest = isRestDay(dateStr);
-  const hasShift = !!(e && e.typeId && typeById(e.typeId));
 
-  if (!hasShift) {
+  if (!t) {
     if (rest) return { kind: "rest", reason: restReason(dateStr) + "休息" };
-    if (e) return { kind: "rest", reason: "周期里第 " + ((cycleIndexOf(dateStr) || 0) + 1) + " 天是休息" };
-    return { kind: "rest", reason: "休息" };
+    return { kind: "rest", reason: "周期第 " + ((cycleIndexOf(dateStr) || 0) + 1) + " 天是休息" };
   }
-  if (!rest) return { kind: "shift", typeId: e.typeId, reason: "周期排班（" + weekdayName(dateStr) + "）" };
+  if (!rest) return { kind: "shift", typeId: t.id, reason: "周期排班（" + weekdayName(dateStr) + "）" };
 
-  const w = clampW(e.weight);
+  const w = clampW(t.weight);
   const rw = clampW(S.restWeight);
-  if (w > rw) return { kind: "shift", typeId: e.typeId, reason: "排班权重 " + w + " > 休息日权重 " + rw + "，所以" + weekendLabel(dateStr) + "照排" };
-  return { kind: "rest", reason: "排班权重 " + w + " ≤ 休息日权重 " + rw + "，让位给" + restReason(dateStr) };
+  if (w > rw) return { kind: "shift", typeId: t.id, reason: t.name + " 权重 " + w + " > 休息日权重 " + rw + "，" + weekendLabel(dateStr) + "照排" };
+  return { kind: "rest", reason: t.name + " 权重 " + w + " ≤ 休息日权重 " + rw + "，让位给" + restReason(dateStr) };
 }
 function assignmentOf(dateStr){ return S.assignments[dateStr] || null; }
 function isManual(dateStr){ return !!S.manualDays[dateStr]; }
@@ -542,10 +533,12 @@ function renderTypes(){
   S.shiftTypes.forEach(function(t){
     const row = document.createElement("div");
     row.className = "type-row";
+    const low = clampW(t.weight) <= clampW(S.restWeight);
     row.innerHTML = '<div class="cbox" style="background:' + t.color + '"></div>' +
       '<div class="grow"><div class="tname">' + esc(t.name) + '</div>' +
-      '<div class="tmeta">' + timeText(t) + ' · ' + hoursOf(t) + ' 小时</div></div>';
-    const used = S.cycle.filter(function(e){ return e && e.typeId === t.id; }).length;
+      '<div class="tmeta">' + timeText(t) + ' · ' + hoursOf(t) + ' 小时 · 权重 ' + clampW(t.weight) +
+      (S.restOn && low ? '（会被休息日盖过）' : '') + '</div></div>';
+    const used = S.cycle.filter(function(x){ return x === t.id; }).length;
     if (used) row.innerHTML += '<span class="pill">周期里 ' + used + ' 天</span>';
     const edit = document.createElement("button");
     edit.className = "btn sm ghost"; edit.textContent = "编辑";
@@ -570,9 +563,9 @@ function renderCycle(){
 
   const row = document.getElementById("cycleRow");
   row.innerHTML = "";
-  S.cycle.forEach(function(e, i){
-    const t = e && e.typeId ? typeById(e.typeId) : null;
-    const low = t && clampW(e.weight) <= clampW(S.restWeight);
+  S.cycle.forEach(function(id, i){
+    const t = id ? typeById(id) : null;
+    const low = t && clampW(t.weight) <= clampW(S.restWeight);
     const el = document.createElement("div");
     el.className = "slot" + (i === sel ? " on" : "");
     el.innerHTML =
@@ -580,14 +573,14 @@ function renderCycle(){
       '<div class="chip' + (t ? '' : ' rest') + '"' + (t ? ' style="--c:' + t.color + '"' : '') + '>' +
         esc(t ? t.name : "休息") + '</div>' +
       '<div class="st">' + (t ? timeText(t) : '不排班') + '</div>' +
-      (t ? '<div class="w' + (low ? ' low' : '') + '">权重 ' + clampW(e.weight) + '</div>'
+      (t ? '<div class="w' + (low ? ' low' : '') + '">权重 ' + clampW(t.weight) + '</div>'
          : '<div class="w low">—</div>');
     el.onclick = function(){ sel = i; renderCycle(); renderPicker(); };
     row.appendChild(el);
   });
 
   const total = S.cycle.length;
-  const shifts = S.cycle.filter(function(e){ return e && e.typeId; }).length;
+  const shifts = S.cycle.filter(function(x){ return !!x; }).length;
   const rests = total - shifts;
   document.getElementById("anchorNote").innerHTML =
     '周期：<b>' + total + ' 天一轮</b>（' + shifts + ' 个班 + ' + rests + ' 个休息）。' +
@@ -600,13 +593,19 @@ function renderCycle(){
 }
 function renderRule(){
   const rw = clampW(S.restWeight);
-  const others = S.cycle.filter(function(e){ return e && e.typeId; }).map(function(e){ return clampW(e.weight); });
-  const over = others.filter(function(w){ return w > rw; }).length;
-  const lost = others.filter(function(w){ return w <= rw; }).length;
-  document.getElementById("ruleText").innerHTML = S.restOn
-    ? '休息日权重 <b>' + rw + '</b>：周期里的班次权重高于它 → 休息日照常上班（' + over + ' 种情况）；' +
-      '低于或等于它 → 那天休息（' + lost + ' 种情况）。权重相同按休息算。'
-    : '已关闭休息日：周末和法定节假日都不再自动休息，全部按周期的安排走。';
+  const used = [];
+  S.cycle.forEach(function(id){
+    const t = id ? typeById(id) : null;
+    if (t && used.indexOf(t.id) < 0) used.push(t.id);
+  });
+  const names = used.map(function(id){ const t = typeById(id); return esc(t.name) + "（权重 " + clampW(t.weight) + "）"; });
+  const over = used.filter(function(id){ return clampW(typeById(id).weight) > rw; }).length;
+  const lost = used.length - over;
+  document.getElementById("ruleText").innerHTML = !S.restOn
+    ? '已关闭休息日：周末和法定节假日都不再自动休息，全部按周期的安排走。'
+    : '休息日权重 <b>' + rw + '</b>。周期里用到的班次：' + (names.length ? names.join("、") : "（无）") +
+      '。权重高于 ' + rw + ' → 休息日照常上班（' + over + ' 种）；低于或等于 ' + rw + ' → 那天休息（' + lost +
+      ' 种）。权重相同按休息算。权重在「班次类型」里改。';
   document.getElementById("ruleIcon").textContent = S.restOn ? "⚖️" : "⏸";
 }
 function renderPicker(){
@@ -619,36 +618,31 @@ function renderPicker(){
   list.innerHTML = "";
   S.shiftTypes.forEach(function(t){
     const b = document.createElement("button");
-    b.className = "pickbtn" + (S.cycle[sel] && S.cycle[sel].typeId === t.id ? " on" : "");
+    b.className = "pickbtn" + (S.cycle[sel] === t.id ? " on" : "");
     b.innerHTML = '<span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) +
-                  '<span class="tiny">' + t.start + "–" + t.end + '</span>';
-    b.onclick = function(){
-      if (!S.cycle[sel]) S.cycle[sel] = { typeId: null, weight: DEF_SHIFT_WEIGHT };
-      S.cycle[sel].typeId = t.id;
-      save(); renderAll();
-    };
+                  '<span class="tiny">' + t.start + "–" + t.end + ' · 权重 ' + clampW(t.weight) + '</span>';
+    b.onclick = function(){ S.cycle[sel] = t.id; save(); renderAll(); };
     list.appendChild(b);
   });
   const rest = document.createElement("button");
-  rest.className = "pickbtn" + (!S.cycle[sel].typeId ? " on" : "");
+  rest.className = "pickbtn" + (!S.cycle[sel] ? " on" : "");
   rest.textContent = "休息";
-  rest.onclick = function(){ S.cycle[sel].typeId = null; save(); renderAll(); };
+  rest.onclick = function(){ S.cycle[sel] = null; save(); renderAll(); };
   list.appendChild(rest);
 
-  const isShift = !!S.cycle[sel].typeId;
-  const w = clampW(S.cycle[sel].weight);
-  document.getElementById("wVal").textContent = w;
-  document.getElementById("wHint").textContent = !S.restOn
-    ? "（休息日已关闭，权重暂时不起作用）"
-    : (isShift
-        ? (w > clampW(S.restWeight) ? "高于休息日权重 " + S.restWeight + "：周末/节假日照排"
-                                    : "不高于休息日权重 " + S.restWeight + "：周末/节假日让位休息")
-        : "（这天是休息，权重不适用）");
-  document.getElementById("wMinus").onclick = function(){
-    S.cycle[sel].weight = clampW(clampW(S.cycle[sel].weight) - 1); save(); renderAll();
-  };
-  document.getElementById("wPlus").onclick = function(){
-    S.cycle[sel].weight = clampW(clampW(S.cycle[sel].weight) + 1); save(); renderAll();
+  const cur = S.cycle[sel] ? typeById(S.cycle[sel]) : null;
+  document.getElementById("pickNote").innerHTML = !cur
+    ? "这天是休息，不参与权重比较。"
+    : (!S.restOn
+        ? "当前关闭了休息日，权重暂时不起作用。"
+        : (clampW(cur.weight) > clampW(S.restWeight)
+            ? "「" + esc(cur.name) + "」权重 " + clampW(cur.weight) + " &gt; 休息日权重 " + clampW(S.restWeight) + "：撞上周末/节假日时照排。"
+            : "「" + esc(cur.name) + "」权重 " + clampW(cur.weight) + " ≤ 休息日权重 " + clampW(S.restWeight) + "：撞上周末/节假日时休息。")) +
+      '　<a href="#" id="pickEditType" style="color:var(--primary);font-weight:700">改班次权重</a>';
+  const editLink = document.getElementById("pickEditType");
+  if (editLink) editLink.onclick = function(ev){
+    ev.preventDefault();
+    openTypeEditor(cur ? cur.id : null);
   };
 
   document.getElementById("pickLeft").onclick = function(){
@@ -679,13 +673,14 @@ const PRESETS = [
 ];
 function applyPreset(seq){
   S.cycle = seq.map(function(n){
-    if (n === null) return { typeId: null, weight: DEF_SHIFT_WEIGHT };
+    if (n === null) return null;
     let t = S.shiftTypes.find(function(x){ return x.name === n; });
     if (!t){
-      t = { id: uid("t_"), name: n, start: "08:00", end: n === "24小时" ? "08:00" : "18:00", color: PALETTE[S.shiftTypes.length % PALETTE.length] };
+      t = { id: uid("t_"), name: n, start: "08:00", end: n === "24小时" ? "08:00" : "18:00",
+            color: PALETTE[S.shiftTypes.length % PALETTE.length], weight: DEF_SHIFT_WEIGHT };
       S.shiftTypes.push(t);
     }
-    return { typeId: t.id, weight: DEF_SHIFT_WEIGHT };
+    return t.id;
   });
   sel = 0; save(); renderAll();
 }
@@ -1021,6 +1016,13 @@ function openTypeEditor(id){
       '<div class="field"><label>颜色</label><input type="color" id="fColor" value="' + (t ? t.color : PALETTE[S.shiftTypes.length % PALETTE.length]) + '"></div>' +
     '</div>' +
     '<div class="row" style="margin-top:9px">' + colors + '</div>' +
+    '<div class="sep"></div>' +
+    '<div class="spread">' +
+      '<div class="small"><b>权重</b>：和休息日撞在同一天时，谁的权重大谁生效' +
+      '<div class="tiny" id="fWHint"></div></div>' +
+      '<div class="stepper"><button id="fWMinus">−</button><b id="fWVal">' +
+        clampW(t ? t.weight : DEF_SHIFT_WEIGHT) + '</b><button id="fWPlus">+</button></div>' +
+    '</div>' +
     '<div class="row" style="margin-top:14px">' +
       (t ? '<button class="btn sm danger" id="fDel">删除班次</button>' : "") +
       '<span class="grow"></span>' +
@@ -1030,6 +1032,18 @@ function openTypeEditor(id){
   document.querySelectorAll("#modalHost [data-color]").forEach(function(b){
     b.onclick = function(){ document.getElementById("fColor").value = b.dataset.color; };
   });
+  let fW = clampW(t ? t.weight : DEF_SHIFT_WEIGHT);
+  const updWHint = function(){
+    document.getElementById("fWVal").textContent = fW;
+    document.getElementById("fWHint").textContent = !S.restOn
+      ? "（当前关闭了休息日，权重暂时不起作用）"
+      : (fW > clampW(S.restWeight)
+          ? "高于休息日权重 " + clampW(S.restWeight) + "：周末/节假日照常上班"
+          : "不高于休息日权重 " + clampW(S.restWeight) + "：周末/节假日那天会休息");
+  };
+  document.getElementById("fWMinus").onclick = function(){ fW = clampW(fW - 1); updWHint(); };
+  document.getElementById("fWPlus").onclick = function(){ fW = clampW(fW + 1); updWHint(); };
+  updWHint();
   document.getElementById("fCancel").onclick = closeModal;
   document.getElementById("fSave").onclick = function(){
     const name = document.getElementById("fName").value.trim();
@@ -1038,7 +1052,8 @@ function openTypeEditor(id){
       name: name,
       start: document.getElementById("fStart").value || "08:00",
       end: document.getElementById("fEnd").value || "18:00",
-      color: document.getElementById("fColor").value
+      color: document.getElementById("fColor").value,
+      weight: fW
     };
     if (t) Object.assign(t, data);
     else S.shiftTypes.push(Object.assign({ id: uid("t_") }, data));
@@ -1048,10 +1063,10 @@ function openTypeEditor(id){
   if (t) document.getElementById("fDel").onclick = function(){ closeModal(); deleteType(t.id); };
 }
 function deleteType(id){
-  const used = S.cycle.filter(function(e){ return e && e.typeId === id; }).length;
+  const used = S.cycle.filter(function(x){ return x === id; }).length;
   const doDelete = function(){
     S.shiftTypes = S.shiftTypes.filter(function(t){ return t.id !== id; });
-    S.cycle = S.cycle.map(function(e){ return (e && e.typeId === id) ? { typeId: null, weight: DEF_SHIFT_WEIGHT } : e; });
+    S.cycle = S.cycle.map(function(x){ return x === id ? null : x; });
     save(); renderAll(); toast("已删除班次");
   };
   if (!used){ doDelete(); return; }
@@ -1066,8 +1081,9 @@ function exportConfig(){
     patternName: S.patternName,
     anchor: S.anchor,
     cycleDays: S.cycle.length,
-    cycle: S.cycle.map(function(e){
-      return { shift: e && e.typeId ? typeName(e.typeId) : "休息", weight: e ? clampW(e.weight) : null };
+    cycle: S.cycle.map(function(id){
+      const t = id ? typeById(id) : null;
+      return { shift: t ? t.name : "休息", weight: t ? clampW(t.weight) : null };
     }),
     shiftTypes: S.shiftTypes,
     restDays: S.restOn ? "周末 + 法定节假日" : "关闭",
@@ -1124,7 +1140,7 @@ document.getElementById("rangeEnd").onchange = function(){ S.rangeEnd = this.val
 document.getElementById("btnAddType").onclick = function(){ openTypeEditor(null); };
 document.getElementById("btnAddDay").onclick = function(){
   snapshot();
-  S.cycle.push({ typeId: S.shiftTypes[0] ? S.shiftTypes[0].id : null, weight: DEF_SHIFT_WEIGHT });
+  S.cycle.push(S.shiftTypes[0] ? S.shiftTypes[0].id : null);
   sel = S.cycle.length - 1; save(); renderAll();
 };
 document.getElementById("btnDelDay").onclick = function(){
