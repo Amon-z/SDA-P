@@ -17,6 +17,9 @@ class ShiftRepository @Inject constructor(
 
     fun observeAll(): Flow<List<ShiftEntity>> = dao.observeAll()
 
+    /** 一次性读取全部排班（提醒计算用，不走 Flow） */
+    suspend fun getAll(): List<ShiftEntity> = dao.getAllOnce()
+
     suspend fun getByDate(date: String): ShiftEntity? = dao.getByDate(date)
 
     /** 排班：同一天已有记录时覆盖 */

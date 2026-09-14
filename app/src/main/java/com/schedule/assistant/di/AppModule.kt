@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.schedule.assistant.data.db.AppDatabase
 import com.schedule.assistant.data.db.dao.AlarmDao
+import com.schedule.assistant.data.db.dao.ReminderRuleDao
 import com.schedule.assistant.data.db.dao.ShiftDao
 import com.schedule.assistant.data.db.dao.ShiftTypeDao
 import dagger.Module
@@ -40,6 +41,9 @@ object AppModule {
 
     @Provides
     fun provideAlarmDao(db: AppDatabase): AlarmDao = db.alarmDao()
+
+    @Provides
+    fun provideReminderRuleDao(db: AppDatabase): ReminderRuleDao = db.reminderRuleDao()
 
     @Provides
     @Singleton

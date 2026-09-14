@@ -16,6 +16,9 @@ interface ShiftDao {
     @Query("SELECT * FROM shifts ORDER BY date DESC")
     fun observeAll(): Flow<List<ShiftEntity>>
 
+    @Query("SELECT * FROM shifts ORDER BY date ASC")
+    suspend fun getAllOnce(): List<ShiftEntity>
+
     @Query("SELECT * FROM shifts WHERE date = :date LIMIT 1")
     suspend fun getByDate(date: String): ShiftEntity?
 

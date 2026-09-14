@@ -24,9 +24,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.schedule.assistant.ui.alarm.AlarmScreen
 import com.schedule.assistant.ui.home.HomeScreen
 import com.schedule.assistant.ui.profile.ProfileScreen
+import com.schedule.assistant.ui.reminder.ReminderScreen
 import com.schedule.assistant.ui.shifttype.ShiftTypeScreen
 import com.schedule.assistant.ui.stats.StatsScreen
 import com.schedule.assistant.ui.theme.ScheduleTheme
@@ -35,7 +35,7 @@ import com.schedule.assistant.ui.theme.ScheduleTheme
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Home("home", "日历", Icons.Filled.Home),
     ShiftTypes("shiftTypes", "班次", Icons.Filled.List),
-    Alarms("alarms", "闹钟", Icons.Filled.Notifications),
+    Reminders("reminder", "提醒", Icons.Filled.Notifications),
     Stats("stats", "统计", Icons.Filled.DateRange),
     Profile("profile", "我的", Icons.Filled.Person)
 }
@@ -77,7 +77,7 @@ fun AppRoot(viewModel: RootViewModel = hiltViewModel()) {
             ) {
                 composable(Tab.Home.route) { HomeScreen() }
                 composable(Tab.ShiftTypes.route) { ShiftTypeScreen() }
-                composable(Tab.Alarms.route) { AlarmScreen() }
+                composable(Tab.Reminders.route) { ReminderScreen() }
                 composable(Tab.Stats.route) { StatsScreen() }
                 composable(Tab.Profile.route) {
                     ProfileScreen(

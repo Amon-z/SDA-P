@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">排班助手</string>
+
+    <!-- 班次提醒通知 -->
+    <string name="reminder_notification_title">班次提醒</string>
+    <string name="reminder_notification_text">%1$s %2$s 开始 · 还有 %3$d 分钟</string>
+    <string name="reminder_notification_text_now">%1$s %2$s 开始 · 现在出发</string>
     
     <!-- Common Actions -->
     <string name="confirm">Confirm</string>
