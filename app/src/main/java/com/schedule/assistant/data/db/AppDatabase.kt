@@ -21,7 +21,7 @@ import com.schedule.assistant.data.db.entity.ShiftTypeEntity
  */
 @Database(
     entities = [ShiftTypeEntity::class, ShiftEntity::class, AlarmEntity::class, ReminderRuleEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

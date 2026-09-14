@@ -26,8 +26,9 @@ class ReminderPlannerTest {
         ZonedDateTime.of(LocalDate.parse(date), java.time.LocalTime.parse(time), zone)
             .toInstant().toEpochMilli()
 
+    private var nextId = 1L
     private fun shift(date: String, typeId: Long, start: String, end: String) =
-        ShiftEntity(id = 0, date = date, shiftTypeId = typeId, startTime = start, endTime = end)
+        ShiftEntity(id = nextId++, date = date, shiftTypeId = typeId, startTime = start, endTime = end)
 
     @Test
     fun `早班提前 60 分钟触发`() {
@@ -148,12 +149,35 @@ class ReminderPlannerTest {
     }
 
     @Test
-    fun `requestCode 对同一条提醒稳定可复现`() {
-        val a = com.schedule.assistant.service.ReminderScheduler.requestCodeOf("2026-09-12", 1L)
-        val b = com.schedule.assistant.service.ReminderScheduler.requestCodeOf("2026-09-12", 1L)
-        val c = com.schedule.assistant.service.ReminderScheduler.requestCodeOf("2026-09-13", 1L)
+    fun `requestCode 对同一条提醒稳定、不同排班不冲突`() {
+        val a = com.schedule.assistant.service.ReminderScheduler.requestCodeOf(101L)
+        val b = com.schedule.assistant.service.ReminderScheduler.requestCodeOf(101L)
+        val c = com.schedule.assistant.service.ReminderScheduler.requestCodeOf(102L)
         assertEquals(a, b)
         assertTrue(a != c)
         assertTrue(a >= 0)
+    }
+
+    @Test
+    fun `同一天多条排班会各自产生提醒且 requestCode 不冲突`() {
+        val now = millis("2026-09-11", "12:00")
+        val plan = ReminderPlanner.plan(
+            shifts = listOf(
+                shift("2026-09-12", 1, "08:00", "18:00"),   // 早班
+                shift("2026-09-12", 2, "20:00", "08:00")    // 同一天的夜班
+            ),
+            types = types,
+            rules = mapOf(
+                1L to ReminderRuleEntity(shiftTypeId = 1, leadMinutes = 60),
+                2L to ReminderRuleEntity(shiftTypeId = 2, leadMinutes = 60)
+            ),
+            from = LocalDate.parse("2026-09-11"),
+            days = 7,
+            nowMillis = now,
+            zone = zone
+        )
+        assertEquals(2, plan.size)
+        val codes = plan.map { com.schedule.assistant.service.ReminderScheduler.requestCodeOf(it) }
+        assertEquals(2, codes.toSet().size) // 两条提醒的 requestCode 必须不同，否则会互相覆盖
     }
 }

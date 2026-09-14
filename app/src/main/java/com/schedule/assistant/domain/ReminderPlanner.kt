@@ -12,6 +12,8 @@ import java.time.format.DateTimeFormatter
 
 /** 一次将要发生的提醒（已算好绝对触发时刻） */
 data class ReminderOccurrence(
+    /** 排班记录主键：一天多条时用它区分彼此，也用于生成稳定的 requestCode */
+    val shiftId: Long,
     /** 班次所在日期 yyyy-MM-dd */
     val shiftDate: String,
     /** 班次类型 id */
@@ -82,6 +84,7 @@ object ReminderPlanner {
                 if (triggerAt <= nowMillis) return@mapNotNull null
 
                 ReminderOccurrence(
+                    shiftId = shift.id,
                     shiftDate = shift.date,
                     shiftTypeId = type.id,
                     shiftTypeName = type.name,

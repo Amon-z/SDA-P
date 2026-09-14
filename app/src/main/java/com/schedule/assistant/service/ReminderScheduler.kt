@@ -108,10 +108,12 @@ class ReminderScheduler @Inject constructor(
          * 由「日期 + 班次类型」推导出稳定的 requestCode：同一条提醒在注册与取消时
          * 必然得到同一个值，这正是取消能生效的前提。
          */
-        fun requestCodeOf(occurrence: ReminderOccurrence): Int =
-            requestCodeOf(occurrence.shiftDate, occurrence.shiftTypeId)
+        fun requestCodeOf(occurrence: ReminderOccurrence): Int = requestCodeOf(occurrence.shiftId)
 
-        fun requestCodeOf(shiftDate: String, shiftTypeId: Long): Int =
-            (shiftDate.hashCode() * 31 + shiftTypeId.hashCode()) and 0x7FFFFFFF
+        /**
+         * 用排班记录的主键作为 requestCode：同一条排班每次计算都得到同一个值，
+         * 而一天多条排班之间天然不会冲突（这正是 P2 放开"一天多条"后必须的）。
+         */
+        fun requestCodeOf(shiftId: Long): Int = (shiftId and 0x7FFFFFFF).toInt()
     }
 }

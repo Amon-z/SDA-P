@@ -19,6 +19,7 @@ class StatsCalculatorTest {
             )
         )
         assertEquals(3, result.totalShifts)
+        assertEquals(3, result.days)
         assertEquals(2, result.workedShifts)
         assertEquals(22.0, result.totalHours, 0.001)
         assertEquals(11.0, result.averageHours, 0.001)
@@ -46,5 +47,20 @@ class StatsCalculatorTest {
         assertEquals(0.0, result.totalHours, 0.001)
         assertEquals(0.0, result.averageHours, 0.001)
         assertEquals(null, result.longest)
+    }
+
+    @Test
+    fun `同一天两条班次的工时累加到该日期`() {
+        val result = StatsCalculator.calculate(
+            listOf(
+                shift("2026-09-12", 1, "08:00", "12:00"),   // 4 小时
+                shift("2026-09-12", 2, "13:00", "18:00")    // 5 小时
+            )
+        )
+        assertEquals(2, result.totalShifts)
+        assertEquals(1, result.days) // 两条班次在同一天
+        assertEquals(9.0, result.totalHours, 0.001)
+        // 关键：每日工时要相加而不是被覆盖
+        assertEquals(9.0, result.hoursByDate["2026-09-12"]!!, 0.001)
     }
 }

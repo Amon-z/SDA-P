@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.schedule.assistant.data.db.entity.ShiftEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -20,14 +21,27 @@ interface ShiftDao {
     suspend fun getAllOnce(): List<ShiftEntity>
 
     @Query("SELECT * FROM shifts WHERE date = :date LIMIT 1")
-    suspend fun getByDate(date: String): ShiftEntity?
+    suspend fun getFirstByDate(date: String): ShiftEntity?
 
-    /** 同一天重复排班时覆盖（唯一索引保证一天只有一条） */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(entity: ShiftEntity)
+    /** 某一天的全部排班（P2 起支持一天多条） */
+    @Query("SELECT * FROM shifts WHERE date = :date ORDER BY startTime ASC, id ASC")
+    suspend fun getByDate(date: String): List<ShiftEntity>
 
-    @Query("UPDATE shifts SET note = :note, updatedAt = :updatedAt WHERE date = :date")
-    suspend fun updateNote(date: String, note: String, updatedAt: Long = System.currentTimeMillis())
+    @Query("SELECT * FROM shifts WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): ShiftEntity?
+
+    /** 新增一条排班（同一天可以有多条） */
+    @Insert
+    suspend fun insert(entity: ShiftEntity): Long
+
+    @Update
+    suspend fun update(entity: ShiftEntity)
+
+    @Query("UPDATE shifts SET note = :note, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateNote(id: Long, note: String, updatedAt: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM shifts WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM shifts WHERE date = :date")
     suspend fun deleteByDate(date: String)

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,14 +32,19 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /** 日历单元格需要展示的信息 */
+data class DayEntry(val label: String, val color: Color)
+
 data class DayCell(
     val date: LocalDate,
     val inMonth: Boolean,
-    val label: String?,
-    val color: Color?,
+    /** 当天的排班（P2 起可能多条） */
+    val entries: List<DayEntry> = emptyList(),
     /** 法定节假日或调休上班日（无则为 null） */
     val holiday: HolidayInfo? = null
-)
+) {
+    val firstColor: Color? get() = entries.firstOrNull()?.color
+    val label: String? get() = entries.firstOrNull()?.label
+}
 
 /**
  * 自绘月历（周一起始）。不使用第三方日历库，避免依赖升级带来的 API 风险。
@@ -98,7 +105,7 @@ private fun DayBox(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(12.dp)
-    val baseColor = cell.color
+    val baseColor = cell.firstColor
     val isOffDay = cell.holiday?.isOffDay == true
     val bg = when {
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -134,9 +141,10 @@ private fun DayBox(
                 fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
                 color = textColor
             )
-            if (cell.label != null) {
+            // 一天一条：显示班次名称
+            if (cell.entries.size == 1) {
                 Text(
-                    text = cell.label,
+                    text = cell.entries.first().label,
                     fontSize = 9.sp,
                     lineHeight = 10.sp,
                     maxLines = 1,
@@ -144,6 +152,30 @@ private fun DayBox(
                     color = textColor,
                     modifier = Modifier.padding(top = 1.dp)
                 )
+            }
+            // 一天多条：用彩色小条表示，最多显示 3 条
+            if (cell.entries.size > 1) {
+                Row(
+                    Modifier.padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    cell.entries.take(3).forEach { entry ->
+                        Box(
+                            Modifier
+                                .width(10.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(entry.color)
+                        )
+                    }
+                    if (cell.entries.size > 3) {
+                        Text(
+                            "+${cell.entries.size - 3}",
+                            fontSize = 7.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
         // 右上角标记：休 = 法定节假日，班 = 调休上班日

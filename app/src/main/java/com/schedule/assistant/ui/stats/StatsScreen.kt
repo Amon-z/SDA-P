@@ -84,7 +84,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("工时概览", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Text(
-                        "${result.totalShifts} 天有排班 · ${result.workedShifts} 天计入工时",
+                        "${result.totalShifts} 条排班 · ${result.days} 天 · ${result.workedShifts} 条计入工时",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -130,7 +130,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 DonutChart(
                     slices = slices,
                     centerTop = "${result.totalShifts}",
-                    centerBottom = "天"
+                    centerBottom = "条"
                 )
                 Spacer(Modifier.height(10.dp))
                 result.countByType.forEach { (typeId, count) ->

@@ -53,27 +53,44 @@ class DatabaseTest {
     }
 
     @Test
-    fun `同一天重复排班会被覆盖而不是产生两条`() = runBlocking {
+    fun `同一天可以排多条班次（P2）`() = runBlocking {
+        val dayId = db.shiftTypeDao().insert(ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00"))
+        val nightId = db.shiftTypeDao().insert(ShiftTypeEntity(name = "夜班", startTime = "20:00", endTime = "08:00"))
+        db.shiftDao().insert(
+            ShiftEntity(date = "2026-09-11", shiftTypeId = dayId, startTime = "08:00", endTime = "18:00")
+        )
+        db.shiftDao().insert(
+            ShiftEntity(date = "2026-09-11", shiftTypeId = nightId, startTime = "20:00", endTime = "08:00")
+        )
+        assertEquals(2, db.shiftDao().count())
+        val shifts = db.shiftDao().getByDate("2026-09-11")
+        assertEquals(2, shifts.size)
+        assertEquals("08:00", shifts.first().startTime) // 按开始时间升序
+    }
+
+    @Test
+    fun `删除单条排班只影响那一条`() = runBlocking {
         val typeId = db.shiftTypeDao().insert(ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00"))
-        db.shiftDao().upsert(
-            ShiftEntity(date = "2026-09-11", shiftTypeId = typeId, startTime = "08:00", endTime = "18:00")
+        val firstId = db.shiftDao().insert(
+            ShiftEntity(date = "2026-09-11", shiftTypeId = typeId, startTime = "08:00", endTime = "12:00")
         )
-        db.shiftDao().upsert(
-            ShiftEntity(date = "2026-09-11", shiftTypeId = typeId, startTime = "09:00", endTime = "17:00")
+        db.shiftDao().insert(
+            ShiftEntity(date = "2026-09-11", shiftTypeId = typeId, startTime = "13:00", endTime = "18:00")
         )
+        db.shiftDao().deleteById(firstId)
         assertEquals(1, db.shiftDao().count())
-        assertEquals("09:00", db.shiftDao().getByDate("2026-09-11")?.startTime)
+        assertEquals("13:00", db.shiftDao().getByDate("2026-09-11").first().startTime)
     }
 
     @Test
     fun `按月查询返回该月全部班次`() = runBlocking {
         val typeId = db.shiftTypeDao().insert(ShiftTypeEntity(name = "夜班", startTime = "20:00", endTime = "08:00"))
         listOf("2026-09-01", "2026-09-15", "2026-09-30").forEach { date ->
-            db.shiftDao().upsert(
+            db.shiftDao().insert(
                 ShiftEntity(date = date, shiftTypeId = typeId, startTime = "20:00", endTime = "08:00")
             )
         }
-        db.shiftDao().upsert(
+        db.shiftDao().insert(
             ShiftEntity(date = "2026-10-01", shiftTypeId = typeId, startTime = "20:00", endTime = "08:00")
         )
         val september = db.shiftDao().observeBetween("2026-09-01", "2026-09-30").first()

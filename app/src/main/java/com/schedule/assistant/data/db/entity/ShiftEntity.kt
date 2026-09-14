@@ -6,11 +6,13 @@ import androidx.room.PrimaryKey
 
 /**
  * 一次排班：某天 + 某个班次类型 + 具体起止时间 + 备注。
- * 当前版本一天一条（后续 P2 会放开为一天多条）。
+ *
+ * P2 起支持**一天多条**（例如"早班 + 夜班连上"）：
+ * date 上只保留普通索引（不再是唯一索引），同一天的记录由主键 id 区分。
  */
 @Entity(
     tableName = "shifts",
-    indices = [Index(value = ["date"], unique = true)]
+    indices = [Index(value = ["date"])]
 )
 data class ShiftEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

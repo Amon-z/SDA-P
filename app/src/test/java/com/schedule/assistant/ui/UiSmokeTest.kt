@@ -11,6 +11,7 @@ import com.schedule.assistant.core.toKey
 import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.BarChart
 import com.schedule.assistant.ui.components.DayCell
+import com.schedule.assistant.ui.components.DayEntry
 import com.schedule.assistant.ui.components.DonutChart
 import com.schedule.assistant.ui.components.MonthCalendar
 import com.schedule.assistant.ui.theme.ScheduleTheme
@@ -41,8 +42,13 @@ class UiSmokeTest {
             DayCell(
                 date = date,
                 inMonth = YearMonth.from(date) == month,
-                label = if (date.dayOfMonth % 5 == 0) "早班" else null,
-                color = if (date.dayOfMonth % 5 == 0) Color(0xFF4CAF50) else null,
+                entries = if (date.dayOfMonth % 5 == 0) {
+                    // 每 5 天给两条排班，顺带覆盖"一天多条"的渲染分支
+                    listOf(
+                        DayEntry("早班", Color(0xFF4CAF50)),
+                        DayEntry("夜班", Color(0xFF2196F3))
+                    )
+                } else emptyList(),
                 holiday = HolidayCalendar.of(date.toString())
             )
         }

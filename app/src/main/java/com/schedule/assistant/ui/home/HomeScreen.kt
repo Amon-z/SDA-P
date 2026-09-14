@@ -46,8 +46,8 @@ import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.DayCell
+import com.schedule.assistant.ui.components.DayEntry
 import com.schedule.assistant.ui.components.MonthCalendar
-import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
@@ -55,16 +55,16 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val shiftMap by viewModel.shiftMap.collectAsStateWithLifecycle()
-    val selectedShift by viewModel.selectedShift.collectAsStateWithLifecycle()
+    val selectedShifts by viewModel.selectedShifts.collectAsStateWithLifecycle()
     val shiftTypes by viewModel.shiftTypes.collectAsStateWithLifecycle()
 
+    // 类型选择弹窗：editing 为 null 表示新增，否则表示把这条排班改成别的类型
     var showTypePicker by remember { mutableStateOf(false) }
-    var showNoteEditor by remember { mutableStateOf(false) }
+    var editingShift by remember { mutableStateOf<ShiftEntity?>(null) }
+    var noteTarget by remember { mutableStateOf<ShiftEntity?>(null) }
 
     val typeById = remember(shiftTypes) { shiftTypes.associateBy { it.id } }
-    val cells = remember(month, shiftMap, typeById) {
-        buildCells(month, shiftMap, typeById)
-    }
+    val cells = remember(month, shiftMap, typeById) { buildCells(month, shiftMap, typeById) }
 
     Column(
         Modifier
@@ -73,10 +73,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             .padding(12.dp)
     ) {
         // ---- 月份切换 ----
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "${month.year} 年 ${month.monthValue} 月",
                 fontSize = 19.sp,
@@ -103,22 +100,32 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         }
 
         Spacer(Modifier.height(12.dp))
-
-        // ---- 本月概览 ----
-        MonthOverview(month = month, shiftMap = shiftMap, types = shiftTypes)
-
+        MonthOverview(shiftMap = shiftMap, types = shiftTypes)
         Spacer(Modifier.height(12.dp))
 
         // ---- 选中日期详情 ----
-        val dateLabel = "${selectedDate.monthValue} 月 ${selectedDate.dayOfMonth} 日 · 周" +
-            listOf("一", "二", "三", "四", "五", "六", "日")[selectedDate.dayOfWeek.value - 1]
         val holiday = HolidayCalendar.of(selectedDate.toKey())
+        val weekday = listOf("一", "二", "三", "四", "五", "六", "日")[selectedDate.dayOfWeek.value - 1]
         Card(
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.padding(14.dp)) {
-                Text(dateLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${selectedDate.monthValue} 月 ${selectedDate.dayOfMonth} 日 · 周$weekday",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (selectedShifts.size > 1) {
+                        Text(
+                            "${selectedShifts.size} 个班次",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 if (holiday != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -132,59 +139,33 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 }
                 Spacer(Modifier.height(10.dp))
 
-                val shift = selectedShift
-                if (shift == null) {
+                if (selectedShifts.isEmpty()) {
                     Text(
                         "这一天还没有排班",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { showTypePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("开始排班")
-                    }
                 } else {
-                    val type = typeById[shift.shiftTypeId]
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(12.dp)
-                                .clip(CircleShape)
-                                .background(type?.let { Color(it.color) } ?: Color.Gray)
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Column {
-                            Text(type?.name ?: "已删除的班次", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            val hours = WorkHours.of(shift.startTime, shift.endTime)
-                            Text(
-                                text = timeRangeText(shift) + if (hours > 0) " · ${WorkHours.format(hours)}" else " · 不计工时",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    selectedShifts.forEachIndexed { index, shift ->
+                        if (index > 0) {
+                            HorizontalDivider(Modifier.padding(vertical = 10.dp))
                         }
-                    }
-                    if (shift.note.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "📝 ${shift.note}",
-                            fontSize = 12.sp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(8.dp)
+                        ShiftRow(
+                            shift = shift,
+                            type = typeById[shift.shiftTypeId],
+                            onChangeType = { editingShift = shift; showTypePicker = true },
+                            onNote = { noteTarget = shift },
+                            onDelete = { viewModel.deleteShift(shift.id) }
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { showTypePicker = true }, modifier = Modifier.weight(1f)) {
-                            Text("改班次")
-                        }
-                        OutlinedButton(onClick = { showNoteEditor = true }, modifier = Modifier.weight(1f)) {
-                            Text(if (shift.note.isBlank()) "加备注" else "改备注")
-                        }
-                        OutlinedButton(onClick = viewModel::deleteShift) { Text("删除") }
-                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { editingShift = null; showTypePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (selectedShifts.isEmpty()) "开始排班" else "＋ 添加班次")
                 }
             }
         }
@@ -193,8 +174,8 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     // ---- 班次类型选择 ----
     if (showTypePicker) {
         AlertDialog(
-            onDismissRequest = { showTypePicker = false },
-            title = { Text("选择班次类型") },
+            onDismissRequest = { showTypePicker = false; editingShift = null },
+            title = { Text(if (editingShift == null) "选择班次类型" else "改成其他班次") },
             text = {
                 Column {
                     if (shiftTypes.isEmpty()) {
@@ -205,8 +186,11 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                             Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    viewModel.assign(type)
+                                    val target = editingShift
+                                    if (target == null) viewModel.addShift(type)
+                                    else viewModel.changeShiftType(target, type)
                                     showTypePicker = false
+                                    editingShift = null
                                 }
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -232,16 +216,17 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showTypePicker = false }) { Text("取消") }
+                TextButton(onClick = { showTypePicker = false; editingShift = null }) { Text("取消") }
             }
         )
     }
 
     // ---- 备注编辑 ----
-    if (showNoteEditor) {
-        var note by remember { mutableStateOf(selectedShift?.note ?: "") }
+    val noteShift = noteTarget
+    if (noteShift != null) {
+        var note by remember(noteShift.id) { mutableStateOf(noteShift.note) }
         AlertDialog(
-            onDismissRequest = { showNoteEditor = false },
+            onDismissRequest = { noteTarget = null },
             title = { Text("备注") },
             text = {
                 OutlinedTextField(
@@ -253,26 +238,75 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.saveNote(note.trim())
-                    showNoteEditor = false
+                    viewModel.saveNote(noteShift.id, note.trim())
+                    noteTarget = null
                 }) { Text("保存") }
             },
             dismissButton = {
-                TextButton(onClick = { showNoteEditor = false }) { Text("取消") }
+                TextButton(onClick = { noteTarget = null }) { Text("取消") }
             }
         )
     }
 }
 
+/** 单条排班：色点 + 类型名 + 时间 + 工时 + 操作 */
+@Composable
+private fun ShiftRow(
+    shift: ShiftEntity,
+    type: ShiftTypeEntity?,
+    onChangeType: () -> Unit,
+    onNote: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(type?.let { Color(it.color) } ?: Color.Gray)
+            )
+            Spacer(Modifier.size(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(type?.name ?: "已删除的班次", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                val hours = WorkHours.of(shift.startTime, shift.endTime)
+                Text(
+                    text = timeRangeText(shift.startTime, shift.endTime) +
+                        if (hours > 0) " · ${WorkHours.format(hours)}" else " · 不计工时",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (shift.note.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "📝 ${shift.note}",
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(8.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onChangeType, modifier = Modifier.weight(1f)) { Text("改班次") }
+            OutlinedButton(onClick = onNote, modifier = Modifier.weight(1f)) {
+                Text(if (shift.note.isBlank()) "加备注" else "改备注")
+            }
+            OutlinedButton(onClick = onDelete) { Text("删除") }
+        }
+    }
+}
+
 @Composable
 private fun MonthOverview(
-    month: YearMonth,
-    shiftMap: Map<String, ShiftEntity>,
+    shiftMap: Map<String, List<ShiftEntity>>,
     types: List<ShiftTypeEntity>
 ) {
-    val counts = remember(month, shiftMap) {
-        shiftMap.values.groupingBy { it.shiftTypeId }.eachCount()
-    }
+    val all = remember(shiftMap) { shiftMap.values.flatten() }
     Row(
         Modifier
             .fillMaxWidth()
@@ -285,6 +319,7 @@ private fun MonthOverview(
             Text("暂无班次类型", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         types.forEach { type ->
+            val count = all.count { it.shiftTypeId == type.id }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
@@ -293,10 +328,7 @@ private fun MonthOverview(
                         .background(Color(type.color))
                 )
                 Spacer(Modifier.size(5.dp))
-                Text(
-                    "${type.name} ${counts[type.id] ?: 0} 天",
-                    fontSize = 12.sp
-                )
+                Text("${type.name} $count", fontSize = 12.sp)
             }
         }
     }
@@ -304,29 +336,25 @@ private fun MonthOverview(
 
 private fun buildCells(
     month: YearMonth,
-    shiftMap: Map<String, ShiftEntity>,
+    shiftMap: Map<String, List<ShiftEntity>>,
     typeById: Map<Long, ShiftTypeEntity>
 ): List<DayCell> {
     val first = month.atDay(1)
-    // 周一起始：周一 = 0
-    val offset = first.dayOfWeek.value - 1
+    val offset = first.dayOfWeek.value - 1 // 周一起始
     val gridStart = first.minusDays(offset.toLong())
     return (0 until 42).map { i ->
         val date = gridStart.plusDays(i.toLong())
-        val shift = shiftMap[date.toKey()]
-        val type = shift?.let { typeById[it.shiftTypeId] }
+        val entries = shiftMap[date.toKey()].orEmpty().mapNotNull { shift ->
+            typeById[shift.shiftTypeId]?.let { DayEntry(it.name, Color(it.color)) }
+        }
         DayCell(
             date = date,
             inMonth = YearMonth.from(date) == month,
-            label = type?.name,
-            color = type?.let { Color(it.color) },
+            entries = entries,
             holiday = HolidayCalendar.of(date.toKey())
         )
     }
 }
-
-private fun timeRangeText(shift: ShiftEntity): String =
-    timeRangeText(shift.startTime, shift.endTime)
 
 private fun timeRangeText(start: String, end: String): String {
     val s = if (start.isBlank() || start == "-") "--" else start

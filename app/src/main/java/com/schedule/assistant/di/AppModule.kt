@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.schedule.assistant.data.db.AppDatabase
+import com.schedule.assistant.data.db.MIGRATION_2_3
 import com.schedule.assistant.data.db.dao.AlarmDao
 import com.schedule.assistant.data.db.dao.ReminderRuleDao
 import com.schedule.assistant.data.db.dao.ShiftDao
@@ -29,7 +30,8 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.DB_NAME)
-            // 迁移期说明：结构整体重做，暂不提供从旧库的自动迁移
+            // 已知版本内置迁移；更早的旧库（1.2.x）结构差异过大，走破坏性重建
+            .addMigrations(MIGRATION_2_3)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 

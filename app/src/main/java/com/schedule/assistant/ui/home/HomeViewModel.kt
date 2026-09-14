@@ -41,17 +41,17 @@ class HomeViewModel @Inject constructor(
         shiftTypeRepository.observeAll()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** 当前月份的班次，按日期索引 */
-    val shiftMap: StateFlow<Map<String, ShiftEntity>> =
+    /** 当前月份的班次，按日期索引（同一天可能有多条，P2） */
+    val shiftMap: StateFlow<Map<String, List<ShiftEntity>>> =
         _month.flatMapLatest { m ->
             shiftRepository.observeBetween(m.startKey(), m.endKey())
-        }.map { list -> list.associateBy { it.date } }
+        }.map { list -> list.groupBy { it.date } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** 选中日期的班次 */
-    val selectedShift: StateFlow<ShiftEntity?> =
-        combine(shiftMap, _selectedDate) { map, date -> map[date.toKey()] }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** 选中日期的全部班次 */
+    val selectedShifts: StateFlow<List<ShiftEntity>> =
+        combine(shiftMap, _selectedDate) { map, date -> map[date.toKey()].orEmpty() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun selectDate(date: LocalDate) {
         _selectedDate.value = date
@@ -71,19 +71,30 @@ class HomeViewModel @Inject constructor(
         _selectedDate.value = LocalDate.now()
     }
 
-    /** 给选中日期排班（同日已有记录时覆盖） */
-    fun assign(type: ShiftTypeEntity) {
+    /** 给选中日期追加一条排班（P2：一天可以多条） */
+    fun addShift(type: ShiftTypeEntity) {
         val date = _selectedDate.value.toKey()
-        viewModelScope.launch { shiftRepository.setShift(date, type) }
+        viewModelScope.launch { shiftRepository.addShift(date, type) }
     }
 
-    fun saveNote(note: String) {
-        val date = _selectedDate.value.toKey()
-        viewModelScope.launch { shiftRepository.updateNote(date, note) }
+    /** 把某条排班改成另一种班次类型 */
+    fun changeShiftType(shift: ShiftEntity, type: ShiftTypeEntity) {
+        viewModelScope.launch {
+            shiftRepository.updateShift(
+                shift.copy(
+                    shiftTypeId = type.id,
+                    startTime = type.startTime,
+                    endTime = type.endTime
+                )
+            )
+        }
     }
 
-    fun deleteShift() {
-        val date = _selectedDate.value.toKey()
-        viewModelScope.launch { shiftRepository.deleteByDate(date) }
+    fun saveNote(shiftId: Long, note: String) {
+        viewModelScope.launch { shiftRepository.updateNote(shiftId, note) }
+    }
+
+    fun deleteShift(shiftId: Long) {
+        viewModelScope.launch { shiftRepository.deleteShift(shiftId) }
     }
 }
