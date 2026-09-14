@@ -1,62 +1,56 @@
 package com.schedule.assistant.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+private val LightColors = lightColorScheme(
+    primary = BluePrimary,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primaryContainer = Color(0xFFD6E9FB),
+    onPrimaryContainer = Color(0xFF001D33),
+    secondary = Color(0xFF03DAC5),
+    background = BackgroundLight,
+    onBackground = Color(0xFF111827),
+    surface = SurfaceLight,
+    onSurface = Color(0xFF111827),
+    surfaceVariant = Color(0xFFF7F9FC),
+    outline = Color(0xFFE8ECF2)
 )
 
+private val DarkColors = darkColorScheme(
+    primary = BlueLightPrimary,
+    onPrimary = Color(0xFF00325A),
+    primaryContainer = Color(0xFF00497F),
+    onPrimaryContainer = Color(0xFFD3E4FF),
+    secondary = Color(0xFF03DAC5),
+    background = BackgroundDark,
+    onBackground = Color(0xFFECEFF4),
+    surface = SurfaceDark,
+    onSurface = Color(0xFFECEFF4),
+    surfaceVariant = Color(0xFF22262E),
+    outline = Color(0xFF2B3039)
+)
+
+/**
+ * 应用主题。
+ * @param themeMode 0 = 跟随系统，1 = 浅色，2 = 深色（与原版本设置项语义一致）
+ */
 @Composable
-fun SchedulingAssistantTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+fun ScheduleTheme(
+    themeMode: Int = 0,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val dark = when (themeMode) {
+        1 -> false
+        2 -> true
+        else -> isSystemInDarkTheme()
     }
-
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
+        colorScheme = if (dark) DarkColors else LightColors,
         content = content
     )
 }

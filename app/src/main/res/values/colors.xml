@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 迁移说明：界面颜色由 Compose 主题（ui/theme/Color.kt）管理；
+         这里保留宿主主题所需的窗口背景色，以及原版本的调色板（供 drawable 资源引用）。 -->
+    <color name="background">#F1F4F9</color>
+    <color name="background_night">#0F1115</color>
     <!-- Material Design 主题颜色 -->
     <color name="primary">#2196F3</color>
     <color name="primary_dark">#1976D2</color>
@@ -43,7 +47,6 @@
     <color name="text_hint">#61000000</color>
     
     <!-- 背景颜色 -->
-    <color name="background">#FFFFFFFF</color>
     <color name="surface">#FFFFFFFF</color>
     <color name="divider">#1F000000</color>
 

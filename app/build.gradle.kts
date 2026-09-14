@@ -57,8 +57,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // 迁移期说明：先关闭 R8 混淆，确保"装上就能跑"。
+            // 待功能稳定后（P5 阶段）再开启，并配合真机回归验证。
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
         }
@@ -130,7 +132,6 @@ dependencies {
 
     // ---- AndroidX 基础 ----
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

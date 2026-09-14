@@ -1,0 +1,52 @@
+package com.schedule.assistant.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room.Room
+import com.schedule.assistant.data.db.AppDatabase
+import com.schedule.assistant.data.db.dao.AlarmDao
+import com.schedule.assistant.data.db.dao.ShiftDao
+import com.schedule.assistant.data.db.dao.ShiftTypeDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.DB_NAME)
+            // 迁移期说明：结构整体重做，暂不提供从旧库的自动迁移
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
+
+    @Provides
+    fun provideShiftTypeDao(db: AppDatabase): ShiftTypeDao = db.shiftTypeDao()
+
+    @Provides
+    fun provideShiftDao(db: AppDatabase): ShiftDao = db.shiftDao()
+
+    @Provides
+    fun provideAlarmDao(db: AppDatabase): AlarmDao = db.alarmDao()
+
+    @Provides
+    @Singleton
+    fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        ) {
+            context.preferencesDataStoreFile("app_settings")
+        }
+}
