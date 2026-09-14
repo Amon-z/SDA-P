@@ -100,7 +100,9 @@
 
 ## 下载与安装
 
-- **下载最新安装包**：[Releases](https://github.com/leon-to-77/SDA-P/releases/latest)
+- **下载安装包（国内直连，推荐）**：
+  [SchedulingAssistant-1.7.1-release.apk](https://gitee.com/zpf666/SDA-P/releases/download/v1.7.1/SchedulingAssistant-1.7.1-release.apk)（Gitee）
+- **GitHub Releases**（源码与历史版本）：[Releases](https://github.com/leon-to-77/SDA-P/releases/latest)
 - **安装与升级说明**：[dist/安装说明.md](dist/安装说明.md)
 - **版本历史**：[CHANGELOG.md](CHANGELOG.md)
 - 覆盖安装**不会丢数据**；注意 **v1.7.1 起换用了新的签名密钥**（旧的发布密钥曾在原项目历史中被公开），
