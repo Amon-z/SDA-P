@@ -3,6 +3,7 @@ package com.schedule.assistant.ui.shifttype
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
+import com.schedule.assistant.domain.BatchScheduler
+import java.time.LocalDate
 
 private val PRESET_COLORS = listOf(
     0xFF4CAF50, 0xFF2196F3, 0xFFFF9800, 0xFF9C27B0,
@@ -52,6 +55,7 @@ fun ShiftTypeScreen(viewModel: ShiftTypeViewModel = hiltViewModel()) {
     val types by viewModel.types.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ShiftTypeEntity?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var showBatch by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -66,6 +70,8 @@ fun ShiftTypeScreen(viewModel: ShiftTypeViewModel = hiltViewModel()) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
+            Button(onClick = { showBatch = true }) { Text("⚡ 一键排班") }
+            Spacer(Modifier.size(6.dp))
             Button(onClick = { editing = null; showEditor = true }) { Text("＋ 新增") }
         }
         Spacer(Modifier.height(6.dp))
@@ -124,6 +130,16 @@ fun ShiftTypeScreen(viewModel: ShiftTypeViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
+
+    if (showBatch) {
+        BatchScheduleDialog(
+            types = types,
+            onDismiss = { showBatch = false },
+            onGenerate = { start, end, pattern, report ->
+                viewModel.batchGenerate(start, end, pattern) { count -> report(count) }
+            }
+        )
     }
 
     if (showEditor) {

@@ -44,6 +44,7 @@ import com.schedule.assistant.core.WorkHours
 import com.schedule.assistant.core.toKey
 import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
+import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.DayCell
 import com.schedule.assistant.ui.components.MonthCalendar
 import java.time.LocalDate
@@ -111,12 +112,24 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         // ---- 选中日期详情 ----
         val dateLabel = "${selectedDate.monthValue} 月 ${selectedDate.dayOfMonth} 日 · 周" +
             listOf("一", "二", "三", "四", "五", "六", "日")[selectedDate.dayOfWeek.value - 1]
+        val holiday = HolidayCalendar.of(selectedDate.toKey())
         Card(
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.padding(14.dp)) {
                 Text(dateLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                if (holiday != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (holiday.isOffDay) "🎉 法定节假日 · ${holiday.name}"
+                        else "💼 调休上班日 · ${holiday.name}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (holiday.isOffDay) Color(0xFFE53935)
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
 
                 val shift = selectedShift
@@ -306,7 +319,8 @@ private fun buildCells(
             date = date,
             inMonth = YearMonth.from(date) == month,
             label = type?.name,
-            color = type?.let { Color(it.color) }
+            color = type?.let { Color(it.color) },
+            holiday = HolidayCalendar.of(date.toKey())
         )
     }
 }

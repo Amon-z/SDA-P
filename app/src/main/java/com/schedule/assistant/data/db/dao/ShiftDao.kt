@@ -32,6 +32,12 @@ interface ShiftDao {
     @Query("DELETE FROM shifts WHERE date = :date")
     suspend fun deleteByDate(date: String)
 
+    @Query("DELETE FROM shifts WHERE date BETWEEN :startDate AND :endDate")
+    suspend fun deleteBetween(startDate: String, endDate: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(shifts: List<ShiftEntity>)
+
     @Query("SELECT date FROM shifts")
     suspend fun getAllDates(): List<String>
 

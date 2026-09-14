@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import com.schedule.assistant.core.toKey
+import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.BarChart
 import com.schedule.assistant.ui.components.DayCell
 import com.schedule.assistant.ui.components.DonutChart
@@ -41,7 +42,8 @@ class UiSmokeTest {
                 date = date,
                 inMonth = YearMonth.from(date) == month,
                 label = if (date.dayOfMonth % 5 == 0) "早班" else null,
-                color = if (date.dayOfMonth % 5 == 0) Color(0xFF4CAF50) else null
+                color = if (date.dayOfMonth % 5 == 0) Color(0xFF4CAF50) else null,
+                holiday = HolidayCalendar.of(date.toString())
             )
         }
     }

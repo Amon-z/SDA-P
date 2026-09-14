@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.schedule.assistant.core.WEEKDAY_LABELS
+import com.schedule.assistant.domain.HolidayInfo
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -33,7 +34,9 @@ data class DayCell(
     val date: LocalDate,
     val inMonth: Boolean,
     val label: String?,
-    val color: Color?
+    val color: Color?,
+    /** 法定节假日或调休上班日（无则为 null） */
+    val holiday: HolidayInfo? = null
 )
 
 /**
@@ -96,6 +99,7 @@ private fun DayBox(
 ) {
     val shape = RoundedCornerShape(12.dp)
     val baseColor = cell.color
+    val isOffDay = cell.holiday?.isOffDay == true
     val bg = when {
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
         baseColor != null -> baseColor.copy(alpha = 0.14f)
@@ -109,6 +113,8 @@ private fun DayBox(
     val textColor = when {
         !cell.inMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
         baseColor != null -> baseColor
+        // 节假日按中式日历习惯显示为红色
+        isOffDay -> Color(0xFFE53935)
         else -> MaterialTheme.colorScheme.onSurface
     }
 
@@ -139,6 +145,19 @@ private fun DayBox(
                     modifier = Modifier.padding(top = 1.dp)
                 )
             }
+        }
+        // 右上角标记：休 = 法定节假日，班 = 调休上班日
+        if (cell.holiday != null) {
+            Text(
+                text = if (isOffDay) "休" else "班",
+                fontSize = 8.sp,
+                lineHeight = 9.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isOffDay) Color(0xFFE53935) else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 3.dp)
+            )
         }
     }
 }

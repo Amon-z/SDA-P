@@ -45,6 +45,12 @@ class ShiftRepository @Inject constructor(
 
     suspend fun deleteByDate(date: String) = dao.deleteByDate(date)
 
+    /** 批量排班：整段覆盖（先清空区间，再写入新排班），与原版本行为一致 */
+    suspend fun replaceRange(startDate: String, endDate: String, shifts: List<ShiftEntity>) {
+        dao.deleteBetween(startDate, endDate)
+        if (shifts.isNotEmpty()) dao.insertAll(shifts)
+    }
+
     suspend fun clearAll() {
         dao.getAllDates().forEach { dao.deleteByDate(it) }
     }
