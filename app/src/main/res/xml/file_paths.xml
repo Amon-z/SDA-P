@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- 导出的 CSV / PDF 月报 -->
+    <external-files-path
+        name="exports"
+        path="exports/" />
     <external-files-path
         name="logs"
         path="logs/" />

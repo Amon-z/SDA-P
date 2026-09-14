@@ -18,11 +18,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,10 +37,12 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.schedule.assistant.core.WorkHours
-import com.schedule.assistant.domain.StatsResult
+import com.schedule.assistant.data.db.entity.ShiftEntity
+import com.schedule.assistant.data.db.entity.ShiftTypeEntity
+import com.schedule.assistant.domain.IntensityReport
+import com.schedule.assistant.export.ShiftExporter
 import com.schedule.assistant.ui.components.BarChart
 import com.schedule.assistant.ui.components.DonutChart
-import java.time.YearMonth
 import kotlin.math.roundToInt
 
 @Composable
@@ -44,6 +50,17 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     val month by viewModel.month.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val types by viewModel.types.collectAsStateWithLifecycle()
+    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
+    val monthShifts by viewModel.monthShifts.collectAsStateWithLifecycle()
+    val exportMessage by viewModel.exportMessage.collectAsStateWithLifecycle()
+
+    var filterTypeId by remember { mutableStateOf<Long?>(null) }
+    var search by remember { mutableStateOf("") }
+    var showAllDetail by remember { mutableStateOf(false) }
+
+    val filtered = remember(monthShifts, types, filterTypeId, search) {
+        filterShifts(monthShifts, types, filterTypeId, search)
+    }
 
     Column(
         Modifier
@@ -51,11 +68,31 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
+        // ---- 标题与月份切换 ----
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("统计", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = viewModel::previousMonth) { Text("‹") }
             Text("${month.year} 年 ${month.monthValue} 月", fontSize = 14.sp, fontWeight = FontWeight.Medium)
             TextButton(onClick = viewModel::nextMonth) { Text("›") }
+        }
+
+        // ---- 导出 ----
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = viewModel::exportCsv, modifier = Modifier.weight(1f)) {
+                Text("导出 CSV", fontSize = 13.sp)
+            }
+            OutlinedButton(onClick = viewModel::exportPdf, modifier = Modifier.weight(1f)) {
+                Text("导出 PDF 月报", fontSize = 13.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        exportMessage?.let { message ->
+            Text(
+                message,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
         }
 
         val result = stats
@@ -113,6 +150,12 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
         }
 
         Spacer(Modifier.height(12.dp))
+
+        // ---- 工作强度 ----
+        intensity?.let { report ->
+            IntensityCard(report)
+            Spacer(Modifier.height(12.dp))
+        }
 
         // ---- 班次分布 ----
         Card(
@@ -175,7 +218,6 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                // 注意：MaterialTheme 只能在 @Composable 上下文里读取，不能放进 remember 的 lambda
                 val barColor = MaterialTheme.colorScheme.primary
                 val bars = remember(result, barColor) {
                     result.hoursByDate.entries.sortedBy { it.key }.map { (date, hours) ->
@@ -192,6 +234,164 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 } else {
                     BarChart(bars = bars, maxValue = maxHours)
                 }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ---- 班次明细 ----
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.padding(14.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("班次明细", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(
+                        "${filtered.size} 条",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+
+                // 类型筛选
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { filterTypeId = null },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)
+                    ) {
+                        Text(
+                            "全部",
+                            fontSize = 12.sp,
+                            fontWeight = if (filterTypeId == null) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                    types.forEach { type ->
+                        OutlinedButton(
+                            onClick = { filterTypeId = type.id },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)
+                        ) {
+                            Text(
+                                type.name,
+                                fontSize = 12.sp,
+                                fontWeight = if (filterTypeId == type.id) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    label = { Text("搜索备注 / 班次 / 日期") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+
+                val visible = if (showAllDetail) filtered else filtered.take(12)
+                if (filtered.isEmpty()) {
+                    Text(
+                        "没有符合条件的排班",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                visible.forEach { shift ->
+                    val type = types.firstOrNull { it.id == shift.shiftTypeId }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(type?.let { Color(it.color) } ?: Color.Gray)
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${shift.date} ${ShiftExporter.weekdayOf(shift.date)}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            if (shift.note.isNotBlank()) {
+                                Text(
+                                    shift.note,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Text(
+                            "${type?.name ?: "已删除"} ${workHoursText(shift)}",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (filtered.size > 12) {
+                    TextButton(onClick = { showAllDetail = !showAllDetail }) {
+                        Text(if (showAllDetail) "收起" else "展开全部 ${filtered.size} 条")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IntensityCard(report: IntensityReport) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text("工作强度", fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Kpi("${report.workDays}", "上班天数", Modifier.weight(1f))
+                Kpi("${report.restDays}", "休息天数", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Kpi(
+                    text = "${report.longestWorkStreak}",
+                    label = "最长连续上班（天）",
+                    sub = if (report.currentWorkStreak > 1) "当前连上 ${report.currentWorkStreak} 天" else null,
+                    modifier = Modifier.weight(1f)
+                )
+                Kpi(
+                    text = "${report.longestNightStreak}",
+                    label = "最长连续夜班（天）",
+                    sub = "本月夜班 ${report.nightShiftDays} 天",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            report.shortestRestHours?.let { gap ->
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "最短休息间隔：${ShiftExporter.formatHours(gap)} 小时",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (report.isWorkStreakWarning || report.isNightStreakWarning) {
+                Spacer(Modifier.height(8.dp))
+                val warnings = buildList {
+                    if (report.isWorkStreakWarning) add("连续上班 ${report.longestWorkStreak} 天")
+                    if (report.isNightStreakWarning) add("连续夜班 ${report.longestNightStreak} 天")
+                }
+                Text(
+                    "⚠️ " + warnings.joinToString("，") + "，注意休息",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFFE53935)
+                )
             }
         }
     }
@@ -216,6 +416,28 @@ private fun Kpi(
             Text(sub, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+private fun filterShifts(
+    shifts: List<ShiftEntity>,
+    types: List<ShiftTypeEntity>,
+    filterTypeId: Long?,
+    search: String
+): List<ShiftEntity> {
+    val byId = types.associateBy { it.id }
+    return shifts
+        .sortedBy { it.date }
+        .filter { filterTypeId == null || it.shiftTypeId == filterTypeId }
+        .filter { shift ->
+            if (search.isBlank()) return@filter true
+            val name = byId[shift.shiftTypeId]?.name ?: ""
+            shift.note.contains(search, true) || name.contains(search, true) || shift.date.contains(search)
+        }
+}
+
+private fun workHoursText(shift: ShiftEntity): String {
+    val hours = WorkHours.of(shift.startTime, shift.endTime)
+    return if (hours > 0) "${ShiftExporter.formatHours(hours)}h" else "不计工时"
 }
 
 private fun round1(value: Double): String {
