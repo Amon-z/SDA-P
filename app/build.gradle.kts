@@ -169,6 +169,9 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.room.testing)
+    // Compose 的渲染测试也放在 JVM 侧（配合 Robolectric），无需模拟器即可验证界面不崩
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
 
     // ---- 仪器测试 ----
     androidTestImplementation(libs.androidx.test.ext.junit)
