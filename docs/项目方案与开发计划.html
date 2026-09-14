@@ -519,12 +519,12 @@
       </tr></thead>
       <tbody>
         <tr><td><b>语言</b></td><td>Kotlin 2.3+ / K2 编译器</td><td>Java 17，80 个文件</td><td>P0.5 全量迁移（决策 2）</td></tr>
-        <tr><td><b>UI 框架</b></td><td>Jetpack Compose 1.12 + Material 3</td><td>XML 布局 + Fragment + ViewBinding：33 个布局、20 个 Fragment、8 个 Adapter</td><td><b>待决策 7</b>：全量重写 / 渐进迁移 / 暂不迁移</td></tr>
+        <tr><td><b>UI 框架</b></td><td>Jetpack Compose 1.12 + Material 3</td><td>XML 布局 + Fragment + ViewBinding：33 个布局、20 个 Fragment、8 个 Adapter</td><td><b>已定 7-A 全量重写</b>；因 API 37 仅在 beta 通道，实际采用 <b>Compose 1.11.4 + compileSdk 36（稳定）</b></td></tr>
         <tr><td><b>架构</b></td><td>MVVM + 三层（UI → Domain → Data）</td><td>MVVM + Repository，无独立 Domain 层</td><td>P0 抽出 domain 层：排班引擎、工时计算、提醒计算</td></tr>
         <tr><td><b>依赖注入</b></td><td>Hilt 1.4.0</td><td>各处手工 <code>new Repository(application)</code></td><td>P0.5 接入 Hilt：<code>@HiltAndroidApp</code> / <code>@HiltViewModel</code> / <code>@Inject constructor</code></td></tr>
         <tr><td><b>数据库</b></td><td>Room 3.0（<code>androidx.room3</code>）</td><td>Room 2.6.1（<code>androidx.room</code>）</td><td>P0.5 升级：包名与驱动 API 变更，现有 13 条迁移按新 API 重写并逐条验证</td></tr>
         <tr><td><b>异步</b></td><td>Coroutines + Flow，StateFlow 管状态、SharedFlow 管一次性事件</td><td>LiveData + ExecutorService + 手工线程</td><td>P0.5 全面替换；不再新增回调式异步</td></tr>
-        <tr><td><b>构建工具链</b></td><td>AGP 9.2+ / Gradle 9.x / Java 21 / compileSdk 37</td><td>AGP 8.2 / Gradle 8.9 / Java 17 / compileSdk 34</td><td>P0 先统一构建脚本，P0.5 升级到 AGP 9 + Java 21 + compileSdk 37</td></tr>
+        <tr><td><b>构建工具链</b></td><td>AGP 9.2+ / Gradle 9.x / Java 21 / compileSdk 37</td><td>AGP 8.2 / Gradle 8.9 / Java 17 / compileSdk 34</td><td>已升级到 <b>AGP 9.4 + Gradle 9.7.1 + Java 21 + compileSdk 36</b>（37 仅 beta，故选稳定版 36）</td></tr>
         <tr><td><b>依赖版本</b></td><td>全部走 <code>libs.versions.toml</code>，Compose 走 BOM，禁止逐个指定版本</td><td>Catalog 与 <code>build.gradle</code> 里版本并存且互相矛盾</td><td>P0 清理为唯一来源</td></tr>
         <tr><td><b>编译优化</b></td><td>R8 全模式</td><td>已开启 minify + shrinkResources</td><td>保持，并按 R8 分析器清理多余 keep 规则</td></tr>
         <tr><td><b>测试</b></td><td>JUnit + Robolectric（JVM）/ Compose Testing / Espresso</td><td>3 个测试文件，其中 1 个是空文件</td><td>P0 建骨架：domain 与 ViewModel 走 JVM 测试，关键流程走 Compose / Espresso</td></tr>
@@ -535,6 +535,37 @@
     <p class="tiny" style="margin:14px 0 0">
       12 项里有 11 项可以在 P0.5 一次性对齐；<b>只有 UI 框架这条是真正的重活</b>——33 个 XML 布局 + 20 个 Fragment + 8 个 Adapter 迁到 Compose，
       量级和"语言替换"完全不是一回事，所以单列为决策 7。
+    </p>
+  </div>
+
+  <div class="card" style="border-left:4px solid var(--green);margin-bottom:14px">
+    <h3 style="margin:0 0 10px">✅ 已实测锁定的版本（2026-09-11 逐个核对官方仓库与 AAR 元数据）</h3>
+    <table class="t">
+      <thead><tr>
+        <th style="width:20%">组件</th><th style="width:22%">锁定版本</th>
+        <th style="width:14%">minCompileSdk</th><th>说明</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Gradle</td><td><b>9.7.1</b></td><td>—</td><td>本机已安装，wrapper 官方源在国内不可用，改用本地发行包</td></tr>
+        <tr><td>Android Gradle Plugin</td><td><b>9.4.0</b></td><td>—</td><td>9.0 起内置 Kotlin 支持，<b>不能再套 kotlin-android 插件</b>（实测报错）</td></tr>
+        <tr><td>Kotlin</td><td><b>2.4.20</b></td><td>—</td><td>K2 编译器</td></tr>
+        <tr><td>KSP</td><td><b>2.3.12</b></td><td>—</td><td>已支持 Kotlin 2.4.x</td></tr>
+        <tr><td>Compose BOM</td><td><b>2026.06.01</b>（Compose 1.11.4 / Material3 1.4.0）</td><td>35</td><td>BOM 2026.09（Compose 1.12.1）要求 37，只能跑 beta SDK，故降一档</td></tr>
+        <tr><td>Navigation Compose</td><td><b>2.9.8</b></td><td>35</td><td>2.10.x 要求 37</td></tr>
+        <tr><td>Lifecycle</td><td><b>2.10.0</b></td><td>34 / 35</td><td>2.11.0 要求 37</td></tr>
+        <tr><td>androidx.hilt</td><td><b>1.3.0</b></td><td>35</td><td>1.4.0 要求 37</td></tr>
+        <tr><td>core-ktx</td><td><b>1.17.0</b></td><td>36</td><td>1.19.0 要求 37</td></tr>
+        <tr><td>activity-compose</td><td><b>1.13.0</b></td><td>36</td><td>可直接用</td></tr>
+        <tr><td>Room</td><td><b>2.8.5</b></td><td>34</td><td>指导文档写的「Room 3.0 / androidx.room3」<b>不存在</b>，官方最新即 2.8.5</td></tr>
+        <tr><td>Hilt（Dagger）</td><td><b>2.60.1</b></td><td>—</td><td>文档写的「Hilt 1.4.0」实为 androidx.hilt 的版本号</td></tr>
+        <tr><td>OkHttp</td><td><b>5.4.0</b></td><td>36</td><td>5.5.0 要求 37</td></tr>
+        <tr><td>WorkManager / DataStore / Coil / CalendarView-Compose</td><td>2.11.2 / 1.2.1 / 2.7.0 / 2.10.1</td><td>≤36</td><td>均可直接使用</td></tr>
+        <tr><td>compileSdk / targetSdk / minSdk</td><td><b>36 / 36 / 26</b></td><td>—</td><td>全部依赖的最高要求是 36，故用稳定 SDK 即可</td></tr>
+      </tbody>
+    </table>
+    <p class="tiny" style="margin:14px 0 0">
+      实测结论：<code>:app:checkDebugAarMetadata</code> <b>已通过</b>，说明这套组合在稳定 SDK 36 下完全自洽。
+      唯一代价是 Compose 从 1.12.1 降到 1.11.4（差一个小版本），换来了"不依赖 beta 工具链"。
     </p>
   </div>
 
