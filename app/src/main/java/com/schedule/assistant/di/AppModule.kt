@@ -8,8 +8,10 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.schedule.assistant.data.db.AppDatabase
 import com.schedule.assistant.data.db.MIGRATION_2_3
+import com.schedule.assistant.data.db.MIGRATION_3_4
 import com.schedule.assistant.data.db.dao.AlarmDao
 import com.schedule.assistant.data.db.dao.ReminderRuleDao
+import com.schedule.assistant.data.db.dao.RotationPatternDao
 import com.schedule.assistant.data.db.dao.ShiftDao
 import com.schedule.assistant.data.db.dao.ShiftTypeDao
 import dagger.Module
@@ -31,7 +33,7 @@ object AppModule {
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.DB_NAME)
             // 已知版本内置迁移；更早的旧库（1.2.x）结构差异过大，走破坏性重建
-            .addMigrations(MIGRATION_2_3)
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
@@ -46,6 +48,9 @@ object AppModule {
 
     @Provides
     fun provideReminderRuleDao(db: AppDatabase): ReminderRuleDao = db.reminderRuleDao()
+
+    @Provides
+    fun provideRotationPatternDao(db: AppDatabase): RotationPatternDao = db.rotationPatternDao()
 
     @Provides
     @Singleton

@@ -15,6 +15,9 @@ class ShiftRepository @Inject constructor(
     fun observeBetween(startDate: String, endDate: String): Flow<List<ShiftEntity>> =
         dao.observeBetween(startDate, endDate)
 
+    suspend fun getBetween(startDate: String, endDate: String): List<ShiftEntity> =
+        dao.getBetween(startDate, endDate)
+
     fun observeAll(): Flow<List<ShiftEntity>> = dao.observeAll()
 
     /** 一次性读取全部排班（提醒计算用，不走 Flow） */

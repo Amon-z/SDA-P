@@ -14,6 +14,9 @@ interface ShiftDao {
     @Query("SELECT * FROM shifts WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC")
     fun observeBetween(startDate: String, endDate: String): Flow<List<ShiftEntity>>
 
+    @Query("SELECT * FROM shifts WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC")
+    suspend fun getBetween(startDate: String, endDate: String): List<ShiftEntity>
+
     @Query("SELECT * FROM shifts ORDER BY date DESC")
     fun observeAll(): Flow<List<ShiftEntity>>
 

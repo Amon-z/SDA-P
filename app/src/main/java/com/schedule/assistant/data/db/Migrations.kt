@@ -16,3 +16,27 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_shifts_date ON shifts(date)")
     }
 }
+
+/**
+ * 3 → 4：新增轮班模板表（P3）。
+ *
+ * 建表语句必须与 Room 依据实体生成的预期结构逐字一致，否则运行时校验会失败。
+ * 结构以 app/schemas/…/4.json 为准。
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `rotation_patterns` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `sequence` TEXT NOT NULL,
+                `anchorDate` TEXT NOT NULL,
+                `skipHolidays` INTEGER NOT NULL,
+                `isPreset` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+}

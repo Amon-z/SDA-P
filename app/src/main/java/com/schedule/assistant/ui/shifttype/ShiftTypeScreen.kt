@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import com.schedule.assistant.domain.BatchScheduler
+import com.schedule.assistant.data.db.entity.RotationPatternEntity
 import java.time.LocalDate
 
 private val PRESET_COLORS = listOf(
@@ -53,6 +54,8 @@ private val PRESET_COLORS = listOf(
 @Composable
 fun ShiftTypeScreen(viewModel: ShiftTypeViewModel = hiltViewModel()) {
     val types by viewModel.types.collectAsStateWithLifecycle()
+    val patterns by viewModel.patterns.collectAsStateWithLifecycle()
+    val undoSnapshot by viewModel.undoSnapshot.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ShiftTypeEntity?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var showBatch by remember { mutableStateOf(false) }
@@ -135,13 +138,46 @@ fun ShiftTypeScreen(viewModel: ShiftTypeViewModel = hiltViewModel()) {
     if (showBatch) {
         BatchScheduleDialog(
             types = types,
+            patterns = patterns,
             onDismiss = { showBatch = false },
-            onGenerate = { start, end, pattern, report ->
+            onGenerateWeekly = { start, end, pattern, report ->
                 viewModel.batchGenerate(start, end, pattern) { count -> report(count) }
-            }
+            },
+            onGenerateRotation = { start, end, pattern, skipHolidays, report ->
+                viewModel.rotationGenerate(start, end, pattern, skipHolidays) { shifts, skipped ->
+                    report(shifts, skipped)
+                }
+            },
+            onSavePattern = { pattern -> viewModel.savePattern(pattern) }
         )
     }
 
+    // 撤销上一次批量生成的入口
+    val snapshot = undoSnapshot
+    if (snapshot != null) {
+        Card(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Row(
+                Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("已生成 ${snapshot.count} 条排班", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "${snapshot.start} ~ ${snapshot.end}",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(onClick = viewModel::undoLastGeneration) { Text("撤销") }
+                TextButton(onClick = viewModel::dismissUndo) { Text("知道了") }
+            }
+        }
+    }
     if (showEditor) {
         var name by remember { mutableStateOf(editing?.name ?: "") }
         var start by remember { mutableStateOf(if (editing?.startTime == "-") "" else editing?.startTime ?: "08:00") }
