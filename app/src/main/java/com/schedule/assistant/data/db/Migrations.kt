@@ -40,3 +40,14 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         )
     }
 }
+
+/**
+ * 4 → 5：班次类型新增「权重」，用于解决"周期排的班撞上周末/法定节假日"时谁生效。
+ *
+ * 默认 2（大于休息日默认权重 1），因此升级后原有排班行为不变：照常盖过周末。
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `shift_types` ADD COLUMN `weight` INTEGER NOT NULL DEFAULT 2")
+    }
+}

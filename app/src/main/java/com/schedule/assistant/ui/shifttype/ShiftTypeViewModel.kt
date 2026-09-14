@@ -5,16 +5,19 @@ import androidx.lifecycle.viewModelScope
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import com.schedule.assistant.data.db.entity.RotationPatternEntity
 import com.schedule.assistant.data.db.entity.ShiftEntity
+import com.schedule.assistant.data.prefs.AppSettings
+import com.schedule.assistant.data.prefs.SettingsRepository
 import com.schedule.assistant.data.repository.ShiftRepository
 import com.schedule.assistant.data.repository.ShiftTypeRepository
 import com.schedule.assistant.data.repository.RotationPatternRepository
-import com.schedule.assistant.domain.BatchScheduler
-import com.schedule.assistant.domain.RotationScheduler
+import com.schedule.assistant.domain.CyclePlan
+import com.schedule.assistant.domain.CycleScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -24,7 +27,8 @@ import javax.inject.Inject
 class ShiftTypeViewModel @Inject constructor(
     private val repository: ShiftTypeRepository,
     private val shiftRepository: ShiftRepository,
-    private val rotationRepository: RotationPatternRepository
+    private val rotationRepository: RotationPatternRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     val types: StateFlow<List<ShiftTypeEntity>> =
@@ -35,6 +39,10 @@ class ShiftTypeViewModel @Inject constructor(
         rotationRepository.observeAll()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val settings: StateFlow<AppSettings> =
+        settingsRepository.settings
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+
     /** 最近一次批量生成前的快照，用于"撤销" */
     private val _undoSnapshot = MutableStateFlow<UndoSnapshot?>(null)
     val undoSnapshot: StateFlow<UndoSnapshot?> = _undoSnapshot.asStateFlow()
@@ -44,16 +52,36 @@ class ShiftTypeViewModel @Inject constructor(
         val end: String,
         val shifts: List<ShiftEntity>,
         val count: Int
-    )
+    ) {
+        companion object {
+            /** 「清除所有排班」用的全区间快照 */
+            const val ALL_START = "0000-01-01"
+            const val ALL_END = "9999-12-31"
+        }
+    }
 
-    fun save(existing: ShiftTypeEntity?, name: String, start: String, end: String, color: Int) {
+    fun save(
+        existing: ShiftTypeEntity?,
+        name: String,
+        start: String,
+        end: String,
+        color: Int,
+        weight: Int = ShiftTypeEntity.DEFAULT_WEIGHT
+    ) {
         if (name.isBlank()) return
+        val safeWeight = ShiftTypeEntity.clampWeight(weight)
         viewModelScope.launch {
             if (existing == null) {
-                repository.add(name, start, end, color)
+                repository.add(name, start, end, color, safeWeight)
             } else {
                 repository.update(
-                    existing.copy(name = name.trim(), startTime = start, endTime = end, color = color)
+                    existing.copy(
+                        name = name.trim(),
+                        startTime = start,
+                        endTime = end,
+                        color = color,
+                        weight = safeWeight
+                    )
                 )
             }
         }
@@ -62,50 +90,31 @@ class ShiftTypeViewModel @Inject constructor(
     fun delete(type: ShiftTypeEntity) = viewModelScope.launch { repository.delete(type) }
 
     /**
-     * 一键排班：按周模板铺满区间（整段覆盖）。
-     * @param onResult 回调生成的天数；0 表示未生成（区间非法或未选择任何班次）
+     * 按周期铺排：整段覆盖区间内已有排班，并记录快照以便撤销。
+     *
+     * 休息日与休息日权重来自设置；班次权重来自班次类型。
      */
-    fun batchGenerate(
+    fun generateCycle(
         start: LocalDate,
         end: LocalDate,
-        pattern: List<Long?>,
-        onResult: (Int) -> Unit
+        sequence: List<Long?>,
+        anchor: LocalDate,
+        onResult: (CyclePlan) -> Unit
     ) {
         viewModelScope.launch {
             val types = repository.getAll()
-            val shifts = BatchScheduler.generate(start, end, pattern, types)
-            if (shifts.isEmpty()) {
-                onResult(0)
-                return@launch
-            }
-            val startKey = start.toString()
-            val endKey = end.toString()
-            val previous = shiftRepository.getBetween(startKey, endKey)
-            shiftRepository.replaceRange(startKey, endKey, shifts)
-            _undoSnapshot.value = UndoSnapshot(startKey, endKey, previous, shifts.size)
-            onResult(shifts.size)
-        }
-    }
-
-    /** 按轮班周期生成（P3）：整段覆盖，并记录快照以便撤销 */
-    fun rotationGenerate(
-        start: LocalDate,
-        end: LocalDate,
-        pattern: RotationPatternEntity,
-        skipHolidays: Boolean,
-        onResult: (shifts: Int, skippedHolidays: Int) -> Unit
-    ) {
-        viewModelScope.launch {
-            val types = repository.getAll()
-            val plan = RotationScheduler.generate(
+            val s = settingsRepository.settings.first()
+            val plan = CycleScheduler.generate(
                 start = start,
                 end = end,
-                pattern = pattern,
+                anchor = anchor,
+                sequence = sequence,
                 types = types,
-                skipHolidays = skipHolidays
+                restOn = s.restDaysOn,
+                restWeight = s.restWeight
             )
             if (plan.shifts.isEmpty()) {
-                onResult(0, plan.skippedHolidays)
+                onResult(plan)
                 return@launch
             }
             val startKey = start.toString()
@@ -113,9 +122,23 @@ class ShiftTypeViewModel @Inject constructor(
             val previous = shiftRepository.getBetween(startKey, endKey)
             shiftRepository.replaceRange(startKey, endKey, plan.shifts)
             _undoSnapshot.value = UndoSnapshot(startKey, endKey, previous, plan.shifts.size)
-            onResult(plan.shifts.size, plan.skippedHolidays)
+            onResult(plan)
         }
     }
+
+    /** 清除所有排班（含手工调整），可用撤销恢复 */
+    fun clearAllShifts() {
+        viewModelScope.launch {
+            val all = shiftRepository.getAll()
+            if (all.isEmpty()) return@launch
+            shiftRepository.clearAll()
+            _undoSnapshot.value = UndoSnapshot(UndoSnapshot.ALL_START, UndoSnapshot.ALL_END, all, all.size)
+        }
+    }
+
+    fun setRestDaysOn(on: Boolean) = viewModelScope.launch { settingsRepository.setRestDaysOn(on) }
+
+    fun setRestWeight(weight: Int) = viewModelScope.launch { settingsRepository.setRestWeight(weight) }
 
     fun savePattern(pattern: RotationPatternEntity) =
         viewModelScope.launch { rotationRepository.save(pattern) }

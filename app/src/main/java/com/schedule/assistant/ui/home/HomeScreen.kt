@@ -44,6 +44,7 @@ import com.schedule.assistant.core.WorkHours
 import com.schedule.assistant.core.toKey
 import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
+import com.schedule.assistant.domain.CycleScheduler
 import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.DayCell
 import com.schedule.assistant.ui.components.DayEntry
@@ -105,6 +106,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 
         // ---- 选中日期详情 ----
         val holiday = HolidayCalendar.of(selectedDate.toKey())
+        val restReason = CycleScheduler.restReason(selectedDate)
         val weekday = listOf("一", "二", "三", "四", "五", "六", "日")[selectedDate.dayOfWeek.value - 1]
         Card(
             Modifier.fillMaxWidth(),
@@ -118,13 +120,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
-                    if (selectedShifts.size > 1) {
-                        Text(
-                            "${selectedShifts.size} 个班次",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
                 if (holiday != null) {
                     Spacer(Modifier.height(4.dp))
@@ -141,31 +136,41 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 
                 if (selectedShifts.isEmpty()) {
                     Text(
-                        "这一天还没有排班",
+                        "这一天还没有排班" + if (restReason.isNotBlank()) "（$restReason · 休息）" else "",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { editingShift = null; showTypePicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("排一个班") }
                 } else {
-                    selectedShifts.forEachIndexed { index, shift ->
-                        if (index > 0) {
-                            HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                        }
-                        ShiftRow(
-                            shift = shift,
-                            type = typeById[shift.shiftTypeId],
-                            onChangeType = { editingShift = shift; showTypePicker = true },
-                            onNote = { noteTarget = shift },
-                            onDelete = { viewModel.deleteShift(shift.id) }
+                    // 一天一个班：只展示第一条；历史遗留的多条仍可逐条删除
+                    val shift = selectedShifts.first()
+                    ShiftRow(
+                        shift = shift,
+                        type = typeById[shift.shiftTypeId],
+                        onChangeType = { editingShift = shift; showTypePicker = true },
+                        onNote = { noteTarget = shift },
+                        onDelete = { viewModel.deleteShift(shift.id) }
+                    )
+                    if (selectedShifts.size > 1) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "另有 ${selectedShifts.size - 1} 条历史的多班次记录，可逐条删除",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { editingShift = null; showTypePicker = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (selectedShifts.isEmpty()) "开始排班" else "＋ 添加班次")
+                    if (restReason.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "这天是$restReason，但排了班（班次权重高于休息日）",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -178,10 +183,11 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             title = { Text(if (editingShift == null) "选择班次类型" else "改成其他班次") },
             text = {
                 Column {
-                    if (shiftTypes.isEmpty()) {
+                    val workTypes = shiftTypes.filter { CycleScheduler.isWorkType(it) }
+                    if (workTypes.isEmpty()) {
                         Text("还没有班次类型，请先到「班次」页添加")
                     }
-                    shiftTypes.forEach { type ->
+                    workTypes.forEach { type ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -212,6 +218,21 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                             }
                         }
                         HorizontalDivider()
+                    }
+                    if (editingShift != null) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.deleteShift(editingShift!!.id)
+                                    showTypePicker = false
+                                    editingShift = null
+                                }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("不排班（休息）", fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
             },

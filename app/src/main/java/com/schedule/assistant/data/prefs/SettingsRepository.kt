@@ -16,7 +16,11 @@ data class AppSettings(
     /** 0 = 跟随系统，1 = 中文，2 = 英文 */
     val languageMode: Int = 0,
     /** 是否已经看过首次启动的权限引导 */
-    val guideShown: Boolean = false
+    val guideShown: Boolean = false,
+    /** 周末与法定节假日是否算休息日（调休上班日始终不算） */
+    val restDaysOn: Boolean = true,
+    /** 休息日权重：班次权重大于它才会盖过休息日照常上班 */
+    val restWeight: Int = 1
 )
 
 @Singleton
@@ -26,12 +30,16 @@ class SettingsRepository @Inject constructor(
     private val themeKey = intPreferencesKey("theme_mode")
     private val languageKey = intPreferencesKey("language_mode")
     private val guideKey = androidx.datastore.preferences.core.booleanPreferencesKey("guide_shown")
+    private val restDaysKey = androidx.datastore.preferences.core.booleanPreferencesKey("rest_days_on")
+    private val restWeightKey = intPreferencesKey("rest_weight")
 
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             themeMode = prefs[themeKey] ?: 0,
             languageMode = prefs[languageKey] ?: 0,
-            guideShown = prefs[guideKey] ?: false
+            guideShown = prefs[guideKey] ?: false,
+            restDaysOn = prefs[restDaysKey] ?: true,
+            restWeight = prefs[restWeightKey] ?: 1
         )
     }
 
@@ -45,5 +53,13 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setGuideShown(shown: Boolean) {
         dataStore.edit { it[guideKey] = shown }
+    }
+
+    suspend fun setRestDaysOn(on: Boolean) {
+        dataStore.edit { it[restDaysKey] = on }
+    }
+
+    suspend fun setRestWeight(weight: Int) {
+        dataStore.edit { it[restWeightKey] = weight.coerceIn(0, 9) }
     }
 }

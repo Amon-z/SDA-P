@@ -16,7 +16,13 @@ class ShiftTypeRepository @Inject constructor(
 
     suspend fun getById(id: Long): ShiftTypeEntity? = dao.getById(id)
 
-    suspend fun add(name: String, startTime: String, endTime: String, color: Int) {
+    suspend fun add(
+        name: String,
+        startTime: String,
+        endTime: String,
+        color: Int,
+        weight: Int = ShiftTypeEntity.DEFAULT_WEIGHT
+    ) {
         val order = (dao.getAll().maxOfOrNull { it.sortOrder } ?: 0) + 1
         dao.insert(
             ShiftTypeEntity(
@@ -24,6 +30,7 @@ class ShiftTypeRepository @Inject constructor(
                 startTime = startTime,
                 endTime = endTime,
                 color = color,
+                weight = ShiftTypeEntity.clampWeight(weight),
                 isDefault = false,
                 sortOrder = order
             )

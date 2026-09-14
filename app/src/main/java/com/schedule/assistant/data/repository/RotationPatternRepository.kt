@@ -2,7 +2,7 @@ package com.schedule.assistant.data.repository
 
 import com.schedule.assistant.data.db.dao.RotationPatternDao
 import com.schedule.assistant.data.db.entity.RotationPatternEntity
-import com.schedule.assistant.domain.RotationScheduler
+import com.schedule.assistant.domain.CycleScheduler
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import javax.inject.Inject
@@ -36,12 +36,10 @@ class RotationPatternRepository @Inject constructor(
         if (types.isEmpty()) return
         val existing = dao.getAll().filter { it.isPreset }.map { it.name }.toSet()
         val today = LocalDate.now().toString()
-        val toInsert = RotationScheduler.PRESETS
+        val toInsert = CycleScheduler.PRESETS
             .filter { it.name !in existing }
             .mapNotNull { preset ->
-                val ids = preset.cycle.map { name ->
-                    name?.let { n -> types.firstOrNull { it.name == n }?.id }
-                }
+                val ids = CycleScheduler.mapPresetToIds(preset, types)
                 val wanted = preset.cycle.count { it != null }
                 val resolved = ids.count { it != null }
                 // 有需要排班的天却找不到对应类型（例如用户删过该类型）→ 跳过这个预设
