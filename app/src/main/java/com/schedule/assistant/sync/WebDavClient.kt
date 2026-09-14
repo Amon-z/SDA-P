@@ -1,6 +1,7 @@
 package com.schedule.assistant.sync
 
 import okhttp3.Credentials
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -14,6 +15,9 @@ sealed interface DavResult<out T> {
     data class Ok<T>(val value: T) : DavResult<T>
     data class Failure(val message: String) : DavResult<Nothing>
 }
+
+/** 请求原本要发给哪个主机（用于识别"被重定向到别的域名"） */
+private data class DavOrigin(val host: String, val port: Int)
 
 /**
  * 极简 WebDAV 客户端（只用 OkHttp，不引第三方 WebDAV 库）。
@@ -29,15 +33,35 @@ class WebDavClient @Inject constructor() {
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .followRedirects(true)
+        // 安全：允许跟随跳转（很多网盘会把 http 跳到 https、或补一个结尾斜杠），
+        // 但一旦跳到**别的来源**（主机名或端口变了）就不再把 Authorization 带过去，
+        // 避免凭证被第三方服务器、或同一台机器上的其它服务拿到。
+        // 说明：OkHttp 自身也是按同源（scheme/host/port）判定丢弃的，这里显式写出来，
+        // 不依赖库的版本行为。代价是"http 跳 https 且换端口"的服务器需要用户直接填最终地址。
+        .addNetworkInterceptor { chain ->
+            val request = chain.request()
+            val origin = request.tag(DavOrigin::class.java)
+            if (origin != null && (request.url.host != origin.host || request.url.port != origin.port)) {
+                chain.proceed(request.newBuilder().removeHeader("Authorization").build())
+            } else {
+                chain.proceed(request)
+            }
+        }
         .build()
 
     private fun auth(user: String, password: String) = Credentials.basic(user, password)
 
+    /** 建一个请求，并记下它原本的目标主机 */
+    private fun requestTo(url: String): Request.Builder {
+        val builder = Request.Builder().url(url)
+        url.toHttpUrlOrNull()?.let { builder.tag(DavOrigin::class.java, DavOrigin(it.host, it.port)) }
+        return builder
+    }
+
     /** 连通性与账号校验：对目标地址做一次 PROPFIND */
     fun testConnection(url: String, user: String, password: String): DavResult<String> {
         if (url.isBlank()) return DavResult.Failure("请先填写服务器地址")
-        val request = Request.Builder()
-            .url(url)
+        val request = requestTo(url)
             .header("Authorization", auth(user, password))
             .header("Depth", "0")
             .method("PROPFIND", "".toRequestBody("application/xml".toMediaType()))
@@ -58,8 +82,7 @@ class WebDavClient @Inject constructor() {
 
     /** 下载文件；不存在返回 Ok(null) */
     fun download(url: String, user: String, password: String): DavResult<ByteArray?> {
-        val request = Request.Builder()
-            .url(url)
+        val request = requestTo(url)
             .header("Authorization", auth(user, password))
             .get()
             .build()
@@ -81,8 +104,7 @@ class WebDavClient @Inject constructor() {
     /** 上传文件（不存在则创建，父目录缺失会自动创建） */
     fun upload(url: String, user: String, password: String, bytes: ByteArray): DavResult<Unit> {
         ensureCollections(url, user, password)
-        val request = Request.Builder()
-            .url(url)
+        val request = requestTo(url)
             .header("Authorization", auth(user, password))
             .put(bytes.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
@@ -105,8 +127,7 @@ class WebDavClient @Inject constructor() {
             if (segment.isBlank()) return@forEach
             current = current.trimEnd('/') + "/" + segment
             runCatching {
-                val request = Request.Builder()
-                    .url(current)
+                val request = requestTo(current)
                     .header("Authorization", auth(user, password))
                     .method("MKCOL", "".toRequestBody(null))
                     .build()

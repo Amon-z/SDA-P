@@ -90,6 +90,19 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!--
+          安全加固：去掉第三方库带进来的、对正式版没用的导出组件。
+          - PreviewActivity 是 Compose 预览用的，任何应用都能拉起来
+          - DiagnosticsReceiver 是 WorkManager 的调试入口（可被任意应用广播触发）
+          两者都不参与正式功能，移除后减少攻击面。
+        -->
+        <activity
+            android:name="androidx.compose.ui.tooling.PreviewActivity"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            tools:node="remove" />
+
     </application>
 
 </manifest>
