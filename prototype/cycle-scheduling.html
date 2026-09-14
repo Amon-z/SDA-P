@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>排班助手 · 周期排班 Demo</title>
+<style>
+/* ============ 主题变量（沿用原型的设计语言） ============ */
+:root{
+  --primary:#2196F3; --primary-dark:#1976D2; --accent:#FF4081; --error:#E53935; --ok:#12A150; --warn:#F59E0B;
+  --bg:#F1F4F9; --surface:#FFFFFF; --surface-2:#FFFFFF; --surface-3:#F7F9FC;
+  --text:#111827; --text-2:#6B7280; --text-3:#9CA3AF;
+  --line:#E8ECF2; --line-2:#F1F4F9;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.06);
+  --radius:16px;
+}
+html[data-theme="dark"]{
+  --primary:#64B5F6; --primary-dark:#1976D2; --ok:#34D399; --warn:#FBBF24;
+  --bg:#0F1115; --surface:#1B1E24; --surface-2:#22262E; --surface-3:#181B21;
+  --text:#ECEFF4; --text-2:#9AA3AE; --text-3:#6B7280;
+  --line:#2B3039; --line-2:#22262E;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--text);padding:0 0 60px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.5;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+
+/* ============ 顶栏 ============ */
+.top{
+  position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line);
+  padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.top .brand{display:flex;align-items:baseline;gap:10px;flex:1 1 320px;min-width:0}
+.top h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.2px}
+.top .tag{font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:2px 7px}
+.top .sub{font-size:12px;color:var(--text-3)}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ============ 通用 ============ */
+.wrap{
+  max-width:1480px;margin:0 auto;padding:16px 20px;
+  display:grid;grid-template-columns:440px minmax(0,1fr);gap:16px;align-items:start;
+}
+@media (max-width:1120px){ .wrap{grid-template-columns:1fr} }
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px}
+.num{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px}
+.muted{color:var(--text-2)}
+.tiny{font-size:11px;color:var(--text-3)}
+.small{font-size:12px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grow{flex:1 1 auto;min-width:0}
+.sep{height:1px;background:var(--line-2);margin:12px 0}
+
+.btn{
+  border:1px solid var(--line);background:var(--surface-3);color:var(--text);border-radius:11px;
+  padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-dark);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:9px}
+.btn.danger:hover{border-color:var(--error);color:var(--error)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:11px;font-weight:700;color:var(--text-2)}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+  background:var(--surface-3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;
+  width:100%;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+input[type=color]{width:34px;height:32px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--surface-3)}
+.seg{display:inline-flex;background:var(--surface-3);border:1px solid var(--line);border-radius:11px;padding:2px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--text-2);cursor:pointer}
+.seg button.on{background:var(--primary);color:#fff}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}
+.switch input{width:auto}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--surface-3);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--text-2);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+
+/* ============ 班次类型 ============ */
+.type-list{display:flex;flex-direction:column;gap:8px}
+.type-row{display:flex;align-items:center;gap:10px;background:var(--surface-3);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.type-row .cbox{width:14px;height:26px;border-radius:5px;flex:0 0 14px}
+.type-row .tname{font-weight:700;font-size:13px}
+.type-row .tmeta{font-size:11px;color:var(--text-3)}
+.type-row .grow{display:flex;flex-direction:column}
+
+/* ============ 周期编辑器 ============ */
+.cycle{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px}
+.slot{
+  flex:0 0 96px;border:1.5px dashed var(--line);background:var(--surface-3);border-radius:14px;padding:8px 7px;
+  cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:5px;align-items:center;min-height:104px;
+  justify-content:flex-start;
+}
+.slot:hover{border-color:var(--primary)}
+.slot.on{border-style:solid;border-color:var(--primary);background:color-mix(in srgb, var(--primary) 8%, var(--surface-3))}
+.slot .sd{font-size:10px;font-weight:800;color:var(--text-3);letter-spacing:.3px}
+.slot .chip{
+  width:100%;border-radius:9px;padding:6px 4px;color:#fff;font-size:12px;font-weight:800;
+  background:var(--c,#9CA3AF);line-height:1.25;word-break:break-all;
+}
+.slot .chip.rest{background:transparent;border:1px dashed var(--line);color:var(--text-3);font-weight:700}
+.slot .st{font-size:10px;color:var(--text-3);line-height:1.3}
+.slot .badge-cd{font-size:9px;font-weight:700;color:var(--primary);background:color-mix(in srgb, var(--primary) 14%, transparent);border-radius:5px;padding:1px 5px}
+.picker{background:var(--surface-3);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:2px}
+.picker .plist{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.pickbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.pickbtn:hover{border-color:var(--primary)}
+.pickbtn.on{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent)}
+
+/* ============ 日历 ============ */
+.cal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cal-head .mon{font-size:16px;font-weight:800;min-width:118px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.week div{text-align:center;font-size:11px;font-weight:700;color:var(--text-3);padding:2px 0}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cell{
+  border:1px solid var(--line);border-radius:12px;background:var(--surface-3);min-height:96px;padding:5px 6px;
+  display:flex;flex-direction:column;gap:4px;cursor:pointer;position:relative;overflow:hidden;
+}
+.cell:hover{border-color:var(--primary)}
+.cell.out{opacity:.42}
+.cell.today{box-shadow:inset 0 0 0 2px var(--primary)}
+.cell.holiday{background:color-mix(in srgb, var(--ok) 9%, var(--surface-3))}
+.cell.makeup{background:color-mix(in srgb, var(--warn) 11%, var(--surface-3))}
+.cell.inrange{background:color-mix(in srgb, var(--primary) 6%, var(--surface-3))}
+.cell .dn{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.cell .dn b{font-size:13px;font-weight:800}
+.cell .cyc{font-size:9px;font-weight:800;color:var(--primary);background:color-mix(in srgb, var(--primary) 14%, transparent);border-radius:5px;padding:0 4px}
+.cell .hb{font-size:9.5px;font-weight:700;color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .mb{font-size:9.5px;font-weight:700;color:var(--warn)}
+.chip2{border-radius:7px;padding:3px 5px;color:#fff;font-size:10.5px;font-weight:700;line-height:1.25;display:flex;justify-content:space-between;gap:4px;align-items:center}
+.chip2.restchip{background:transparent;border:1px dashed var(--line);color:var(--text-3)}
+.cell .manual{position:absolute;right:5px;bottom:5px;font-size:9px;font-weight:800;color:var(--accent)}
+
+/* ============ 统计 ============ */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+.kpi{background:var(--surface-3);border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi .v{font-size:20px;font-weight:800;line-height:1.1}
+.kpi .k{font-size:11px;color:var(--text-3);margin-top:3px}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.bar-row{display:grid;grid-template-columns:74px 1fr 52px;gap:8px;align-items:center;font-size:12px}
+.bar{height:9px;border-radius:6px;background:var(--line-2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+
+/* ============ 弹层 ============ */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{background:var(--surface);border-radius:18px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(15,23,42,.35);width:100%;max-width:560px;max-height:86vh;overflow:auto;padding:18px}
+.modal h3{margin:0 0 4px;font-size:16px}
+.assign{display:flex;align-items:center;gap:8px;background:var(--surface-3);border:1px solid var(--line);border-radius:11px;padding:7px 9px;margin-bottom:7px}
+.assign .nm{font-weight:800;font-size:13px}
+.assign input[type=text]{padding:5px 8px;font-size:12px}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111827;color:#fff;border-radius:12px;
+  padding:10px 16px;font-size:13px;z-index:200;box-shadow:0 10px 24px rgba(0,0,0,.3);display:flex;align-items:center;gap:12px;max-width:92vw;
+}
+html[data-theme="dark"] .toast{background:#2B3039}
+.toast button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.note{background:var(--surface-3);border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text-2)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">
+    <h1>周期排班 Demo</h1>
+    <span class="tag">原型</span>
+    <span class="sub">先定周期，再把周期铺到日历上 —— 用来对排班模型和交互，不是最终界面</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn sm" id="btnTheme">🌓 主题</button>
+    <button class="btn sm" id="btnExport">⬇️ 导出我的配置</button>
+    <button class="btn sm danger" id="btnReset">重置</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- ================= 左栏：定义 ================= -->
+  <div class="col">
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">1</span>班次类型</div>
+        <button class="btn sm" id="btnAddType">+ 新建班次</button>
+      </div>
+      <div class="tiny" style="margin-bottom:10px">先把你会上的班定义出来（名称、时间、颜色）。周期里每一天就是从这些班次里挑一个。</div>
+      <div class="type-list" id="typeList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">2</span>周期</div>
+        <span class="pill" id="cycleLenPill">4 天一轮</span>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <div class="field grow">
+          <label>周期名称</label>
+          <input type="text" id="patternName" placeholder="例如：四天一轮">
+        </div>
+        <div class="field">
+          <label>周期起点（第 1 天）</label>
+          <input type="date" id="anchor">
+        </div>
+      </div>
+
+      <div class="cycle" id="cycleRow"></div>
+
+      <div class="picker" id="picker" hidden>
+        <div class="spread">
+          <div class="small"><b id="pickTitle">第 1 天</b> 安排什么班？</div>
+          <div class="row">
+            <button class="btn sm ghost" id="pickLeft">← 左移</button>
+            <button class="btn sm ghost" id="pickRight">右移 →</button>
+            <button class="btn sm danger" id="pickDel">删除这一天</button>
+          </div>
+        </div>
+        <div class="plist" id="pickList"></div>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="btnAddDay">+ 加一天</button>
+        <button class="btn sm" id="btnDelDay">− 删掉最后一天</button>
+        <span class="grow"></span>
+        <button class="btn sm ghost" id="btnSavePattern">💾 存为模板</button>
+      </div>
+
+      <div class="sep"></div>
+      <div class="tiny" style="margin-bottom:7px">快速套用常见班制（点一下替换整个周期）</div>
+      <div class="row" id="presetRow"></div>
+
+      <div class="sep"></div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="skipHolidays"> 跳过法定节假日</label>
+        <span class="tiny">跳过时，那天不排班；调休上班日照常排</span>
+      </div>
+      <div class="note" id="anchorNote" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">3</span>铺排到日历</div>
+      </div>
+      <div class="row">
+        <div class="field grow"><label>开始日期</label><input type="date" id="rangeStart"></div>
+        <div class="field grow"><label>结束日期</label><input type="date" id="rangeEnd"></div>
+      </div>
+      <div class="row" style="margin-top:9px" id="rangeQuick"></div>
+      <div class="sep"></div>
+      <div class="tiny" style="margin-bottom:7px">区间内已经有排班时怎么办</div>
+      <div class="seg" id="strategySeg">
+        <button data-s="keep">只填空缺</button>
+        <button data-s="overwrite">重排，保留手工调整</button>
+        <button data-s="reset">重排，手工调整也清掉</button>
+      </div>
+      <div class="note" id="preview" style="margin-top:11px"></div>
+      <div class="row" style="margin-top:11px">
+        <button class="btn primary grow" id="btnGenerate" style="justify-content:center">⚡ 铺排到日历</button>
+        <button class="btn" id="btnUndo" disabled>撤销</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">我的周期模板</div>
+      </div>
+      <div id="patternList"></div>
+    </div>
+
+  </div>
+
+  <!-- ================= 右栏：结果 ================= -->
+  <div class="col">
+
+    <div class="card">
+      <div class="card-head">
+        <div class="cal-head">
+          <button class="btn sm" id="monPrev">‹</button>
+          <div class="mon" id="monLabel">2026 年 9 月</div>
+          <button class="btn sm" id="monNext">›</button>
+          <button class="btn sm ghost" id="monToday">今天</button>
+        </div>
+        <div class="row">
+          <span class="pill" id="legendCycle"></span>
+          <span class="pill" id="legendManual">✎ 手工调整</span>
+        </div>
+      </div>
+      <div class="week"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div></div>
+      <div class="grid" id="grid"></div>
+      <div class="legend" id="legend"></div>
+      <div class="tiny" style="margin-top:8px">点日历上任意一天，可以单独改那天（比如临时换班、加一个班、那天休），改过的日子会打上 ✎ 标记。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">区间统计</div><span class="tiny" id="statRange"></span></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">这个 demo 想确认什么</div></div>
+      <div class="tiny" style="line-height:1.8">
+        <b>1. 周期是第一入口。</b>排班不是"选周几上什么班"，而是"定义 N 天一轮，每天各是什么班"，然后这个周期从起点开始无限循环。<br>
+        <b>2. 周期里每一天都能单独设。</b>像 行政班 / 行政班 / 护学岗 / 24小时 这样四天一轮，任意长度、任意组合。<br>
+        <b>3. 日历只是周期的投影。</b>每个格子上角的小蓝标就是"周期第几天"，你可以一眼看出周期有没有接对。<br>
+        <b>4. 例外单独记。</b>某天要临时换班，就单独改那天并打上 ✎；重排时可以选择保留它或清掉它。
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="modalHost"></div>
+<div id="toastHost"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+ * 1. 法定节假日（与 App 内置表一致：2025–2026）
+ *    值：[名称, 是否放假]
+ * ============================================================ */
+const HOLIDAYS = {
+  "2025-01-01": ["元旦", true],
+  "2025-01-26": ["春节前补班", false],
+  "2025-01-28": ["除夕", true],
+  "2025-01-29": ["初一", true],
+  "2025-01-30": ["初二", true],
+  "2025-01-31": ["初三", true],
+  "2025-02-01": ["初四", true],
+  "2025-02-02": ["初五", true],
+  "2025-02-03": ["初六", true],
+  "2025-02-04": ["初七", true],
+  "2025-02-08": ["春节后补班", false],
+  "2025-04-04": ["清明节", true],
+  "2025-04-05": ["清明节", true],
+  "2025-04-06": ["清明节", true],
+  "2025-04-27": ["劳动节前补班", false],
+  "2025-05-01": ["劳动节", true],
+  "2025-05-02": ["劳动节", true],
+  "2025-05-03": ["劳动节", true],
+  "2025-05-04": ["劳动节", true],
+  "2025-05-05": ["劳动节", true],
+  "2025-05-31": ["端午节", true],
+  "2025-06-01": ["端午节", true],
+  "2025-06-02": ["端午节", true],
+  "2025-09-28": ["国庆节前补班", false],
+  "2025-10-01": ["国庆节", true],
+  "2025-10-02": ["国庆节", true],
+  "2025-10-03": ["国庆节", true],
+  "2025-10-04": ["国庆节", true],
+  "2025-10-05": ["国庆节", true],
+  "2025-10-06": ["中秋节", true],
+  "2025-10-07": ["国庆节", true],
+  "2025-10-08": ["国庆节", true],
+  "2025-10-11": ["国庆节后补班", false],
+  "2026-01-01": ["元旦", true],
+  "2026-01-02": ["元旦", true],
+  "2026-01-03": ["元旦", true],
+  "2026-01-04": ["元旦后补班", false],
+  "2026-02-14": ["春节前补班", false],
+  "2026-02-15": ["春节", true],
+  "2026-02-16": ["除夕", true],
+  "2026-02-17": ["初一", true],
+  "2026-02-18": ["初二", true],
+  "2026-02-19": ["初三", true],
+  "2026-02-20": ["初四", true],
+  "2026-02-21": ["初五", true],
+  "2026-02-22": ["初六", true],
+  "2026-02-23": ["初七", true],
+  "2026-02-28": ["春节后补班", false],
+  "2026-04-04": ["清明节", true],
+  "2026-04-05": ["清明节", true],
+  "2026-04-06": ["清明节", true],
+  "2026-05-01": ["劳动节", true],
+  "2026-05-02": ["劳动节", true],
+  "2026-05-03": ["劳动节", true],
+  "2026-05-04": ["劳动节", true],
+  "2026-05-05": ["劳动节", true],
+  "2026-05-09": ["劳动节后补班", false],
+  "2026-06-19": ["端午节", true],
+  "2026-06-20": ["端午节", true],
+  "2026-06-21": ["端午节", true],
+  "2026-09-20": ["中秋节前补班", false],
+  "2026-09-25": ["中秋节", true],
+  "2026-09-26": ["中秋节", true],
+  "2026-09-27": ["中秋节", true],
+  "2026-10-01": ["国庆节", true],
+  "2026-10-02": ["国庆节", true],
+  "2026-10-03": ["国庆节", true],
+  "2026-10-04": ["国庆节", true],
+  "2026-10-05": ["国庆节", true],
+  "2026-10-06": ["国庆节", true],
+  "2026-10-07": ["国庆节", true],
+  "2026-10-10": ["国庆节后补班", false]
+};
+
+/* ============================================================
+ * 2. 工具函数（日期一律按 UTC 计算，避免时区/夏令时误差）
+ * ============================================================ */
+const PALETTE = ["#2196F3","#7C4DFF","#FF9800","#26A69A","#EF5350","#8D6E63","#546E7A","#D81B60","#3949AB","#00897B"];
+const WEEKDAYS = ["一","二","三","四","五","六","日"];
+const STORE_KEY = "sa-cycle-demo-v1";
+
+function pad(n){ return n < 10 ? "0" + n : "" + n; }
+function iso(y, m, d){ return y + "-" + pad(m) + "-" + pad(d); }          // m: 1-12
+function todayISO(){ const n = new Date(); return iso(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+function toUTC(s){ const p = s.split("-").map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }
+function fromUTC(ms){ const d = new Date(ms); return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+function dayDiff(a, b){ return Math.round((toUTC(b) - toUTC(a)) / 86400000); }
+function addDays(s, n){ return fromUTC(toUTC(s) + n * 86400000); }
+function addMonths(s, n){
+  const p = s.split("-").map(Number);
+  const y = p[0], m = p[1] - 1 + n, d = p[2];
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const nd = new Date(Date.UTC(y, m, Math.min(d, last)));
+  return iso(nd.getUTCFullYear(), nd.getUTCMonth() + 1, nd.getUTCDate());
+}
+function mod(n, m){ return ((n % m) + m) % m; }
+/** 周一为一周第一天 */
+function weekdayIndex(s){ const wd = new Date(toUTC(s)).getUTCDay(); return (wd + 6) % 7; }
+function weekdayName(s){ return "周" + WEEKDAYS[weekdayIndex(s)]; }
+function monthOf(s){ const p = s.split("-").map(Number); return { y: p[0], m: p[1] }; }
+function firstDayOfMonth(y, m){ return iso(y, m, 1); }
+function lastDayOfMonth(y, m){ return iso(y, m, new Date(Date.UTC(y, m, 0)).getUTCDate()); }
+function holidayOf(s){ return HOLIDAYS[s] || null; }
+function isHoliday(s){ const h = HOLIDAYS[s]; return !!h && h[1] === true; }
+function rangeDates(a, b){ const out = []; if (dayDiff(a, b) < 0) return out; let c = a; while (dayDiff(c, b) >= 0){ out.push(c); c = addDays(c, 1); } return out; }
+function uid(p){ return p + Math.random().toString(36).slice(2, 8); }
+
+/* ============================================================
+ * 3. 状态
+ * ============================================================ */
+function defaultState(){
+  const t = todayISO();
+  return {
+    theme: "light",
+    shiftTypes: [
+      { id: "t_xz", name: "行政班", start: "08:00", end: "18:00", color: "#2196F3" },
+      { id: "t_hx", name: "护学岗", start: "07:00", end: "09:00", color: "#FF9800" },
+      { id: "t_24", name: "24小时",  start: "08:00", end: "08:00", color: "#7C4DFF" }
+    ],
+    cycle: ["t_xz", "t_xz", "t_hx", "t_24"],   // null = 休息
+    patternName: "四天一轮",
+    anchor: t,
+    skipHolidays: true,
+    strategy: "overwrite",
+    rangeStart: t,
+    rangeEnd: addDays(addMonths(t, 3), -1),
+    assignments: {},   // date -> [{ typeId, note }]
+    manualDays: {},    // date -> true
+    patterns: []       // 存下来的模板
+  };
+}
+
+let S = load() || defaultState();
+let sel = 0;                 // 周期里选中的第几天（0 起）
+let cursor = { y: 0, m: 0 };  // 日历当前显示的月份
+let undoStack = [];
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    const base = defaultState();
+    return Object.assign(base, o || {});
+  }catch(e){ return null; }
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){}
+}
+function snapshot(){
+  undoStack.push(JSON.stringify({ assignments: S.assignments, manualDays: S.manualDays }));
+  if (undoStack.length > 30) undoStack.shift();
+}
+function pushUndoEnabled(){
+  document.getElementById("btnUndo").disabled = undoStack.length === 0;
+}
+
+/* ============================================================
+ * 4. 周期核心：某一天属于周期第几天 / 那天是什么班
+ * ============================================================ */
+function cycleIndexOf(dateStr){
+  const len = S.cycle.length;
+  if (!len) return null;
+  return mod(dayDiff(S.anchor, dateStr), len);
+}
+function plannedTypeId(dateStr){
+  const i = cycleIndexOf(dateStr);
+  if (i === null) return null;
+  return S.cycle[i] || null;      // null → 休息
+}
+function typeById(id){ return S.shiftTypes.find(function(t){ return t.id === id; }) || null; }
+function assignmentsOf(dateStr){ return S.assignments[dateStr] || []; }
+function isManual(dateStr){ return !!S.manualDays[dateStr]; }
+function hoursOf(t){
+  if (!t) return 0;
+  const a = t.start.split(":").map(Number), b = t.end.split(":").map(Number);
+  let mins = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
+  if (mins <= 0) mins += 24 * 60;      // 跨天（例如 24 小时班 08:00→次日 08:00）
+  return mins / 60;
+}
+function timeText(t){
+  if (!t) return "";
+  const cross = t.end <= t.start;
+  return t.start + "–" + t.end + (cross ? "（次日）" : "");
+}
+
+/* ============================================================
+ * 5. 渲染：班次类型
+ * ============================================================ */
+function renderTypes(){
+  const host = document.getElementById("typeList");
+  host.innerHTML = "";
+  if (!S.shiftTypes.length){
+    host.innerHTML = '<div class="tiny">还没有班次类型，先点右上角「新建班次」。</div>';
+    return;
+  }
+  S.shiftTypes.forEach(function(t){
+    const row = document.createElement("div");
+    row.className = "type-row";
+    row.innerHTML =
+      '<div class="cbox" style="background:' + t.color + '"></div>' +
+      '<div class="grow"><div class="tname">' + esc(t.name) + '</div>' +
+      '<div class="tmeta">' + timeText(t) + ' · ' + hoursOf(t) + ' 小时</div></div>';
+    const used = S.cycle.filter(function(x){ return x === t.id; }).length;
+    if (used) row.innerHTML += '<span class="pill">周期里 ' + used + ' 天</span>';
+    const edit = document.createElement("button");
+    edit.className = "btn sm ghost"; edit.textContent = "编辑";
+    edit.onclick = function(){ openTypeEditor(t.id); };
+    const del = document.createElement("button");
+    del.className = "btn sm ghost danger"; del.textContent = "删除";
+    del.onclick = function(){ deleteType(t.id); };
+    row.appendChild(edit); row.appendChild(del);
+    host.appendChild(row);
+  });
+}
+
+/* ============================================================
+ * 6. 渲染：周期编辑器
+ * ============================================================ */
+function renderCycle(){
+  document.getElementById("patternName").value = S.patternName;
+  document.getElementById("anchor").value = S.anchor;
+  document.getElementById("skipHolidays").checked = S.skipHolidays;
+  document.getElementById("cycleLenPill").textContent = S.cycle.length + " 天一轮";
+
+  const row = document.getElementById("cycleRow");
+  row.innerHTML = "";
+  S.cycle.forEach(function(typeId, i){
+    const t = typeById(typeId);
+    const el = document.createElement("div");
+    el.className = "slot" + (i === sel ? " on" : "");
+    el.innerHTML =
+      '<div class="sd">第 ' + (i + 1) + ' 天</div>' +
+      '<div class="chip' + (t ? '' : ' rest') + '"' + (t ? ' style="--c:' + t.color + '"' : '') + '>' +
+        (t ? esc(t.name) : '休息') + '</div>' +
+      '<div class="st">' + (t ? timeText(t) : '不排班') + '</div>' +
+      '<div class="badge-cd">周期第' + (i + 1) + '天</div>';
+    el.onclick = function(){ sel = i; renderCycle(); renderPicker(); };
+    row.appendChild(el);
+  });
+
+  document.getElementById("anchorNote").innerHTML =
+    '周期是<b>循环</b>的：' + esc(S.anchor) + '（' + weekdayName(S.anchor) + '）是第 1 天，' +
+    '之后每 ' + S.cycle.length + ' 天回到第 1 天。<br>' +
+    '今天 ' + todayISO() + '（' + weekdayName(todayISO()) + '）落在 <b>周期第 ' +
+    ((cycleIndexOf(todayISO()) === null) ? "-" : (cycleIndexOf(todayISO()) + 1)) + ' 天</b>：' +
+    typeName(plannedTypeId(todayISO()));
+
+  renderPresets();
+}
+function typeName(id){ const t = typeById(id); return t ? t.name : "休息"; }
+
+function renderPicker(){
+  const host = document.getElementById("picker");
+  if (!S.cycle.length){ host.hidden = true; return; }
+  if (sel >= S.cycle.length) sel = S.cycle.length - 1;
+  host.hidden = false;
+  document.getElementById("pickTitle").textContent = "第 " + (sel + 1) + " 天";
+  const list = document.getElementById("pickList");
+  list.innerHTML = "";
+  S.shiftTypes.forEach(function(t){
+    const b = document.createElement("button");
+    b.className = "pickbtn" + (S.cycle[sel] === t.id ? " on" : "");
+    b.innerHTML = '<span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) +
+                  '<span class="tiny">' + t.start + "–" + t.end + '</span>';
+    b.onclick = function(){ S.cycle[sel] = t.id; save(); renderAll(); };
+    list.appendChild(b);
+  });
+  const rest = document.createElement("button");
+  rest.className = "pickbtn" + (S.cycle[sel] ? "" : " on");
+  rest.innerHTML = '休息';
+  rest.onclick = function(){ S.cycle[sel] = null; save(); renderAll(); };
+  list.appendChild(rest);
+
+  document.getElementById("pickLeft").onclick = function(){
+    if (sel <= 0) return;
+    const tmp = S.cycle[sel - 1]; S.cycle[sel - 1] = S.cycle[sel]; S.cycle[sel] = tmp;
+    sel--; save(); renderAll();
+  };
+  document.getElementById("pickRight").onclick = function(){
+    if (sel >= S.cycle.length - 1) return;
+    const tmp = S.cycle[sel + 1]; S.cycle[sel + 1] = S.cycle[sel]; S.cycle[sel] = tmp;
+    sel++; save(); renderAll();
+  };
+  document.getElementById("pickDel").onclick = function(){
+    if (S.cycle.length <= 1){ toast("周期至少要留 1 天"); return; }
+    S.cycle.splice(sel, 1);
+    if (sel >= S.cycle.length) sel = S.cycle.length - 1;
+    save(); renderAll(); toast("已删除第 " + (sel + 2) + " 天");
+  };
+}
+
+const PRESETS = [
+  { name: "四天轮（行政/行政/护学/24小时）", seq: ["行政班","行政班","护学岗","24小时"] },
+  { name: "白白夜夜休休", seq: ["行政班","行政班","24小时","24小时",null,null] },
+  { name: "做二休二", seq: ["行政班","行政班",null,null] },
+  { name: "上二休一", seq: ["行政班","行政班",null] },
+  { name: "常白班（做五休二）", seq: ["行政班","行政班","行政班","行政班","行政班",null,null] },
+  { name: "做一休一", seq: ["行政班", null] }
+];
+function applyPreset(seq){
+  const ids = seq.map(function(n){
+    if (n === null) return null;
+    let t = S.shiftTypes.find(function(x){ return x.name === n; });
+    if (!t){
+      t = { id: uid("t_"), name: n, start: n === "24小时" ? "08:00" : "08:00", end: n === "24小时" ? "08:00" : "18:00", color: PALETTE[S.shiftTypes.length % PALETTE.length] };
+      S.shiftTypes.push(t);
+    }
+    return t.id;
+  });
+  S.cycle = ids; sel = 0; save(); renderAll();
+}
+function renderPresets(){
+  const host = document.getElementById("presetRow");
+  host.innerHTML = "";
+  PRESETS.forEach(function(p){
+    const b = document.createElement("button");
+    b.className = "btn sm"; b.textContent = p.name;
+    b.onclick = function(){ snapshot(); applyPreset(p.seq); toast("已套用：" + p.name); };
+    host.appendChild(b);
+  });
+}
+
+/* ============================================================
+ * 7. 渲染：铺排设置 + 预览
+ * ============================================================ */
+function renderRange(){
+  document.getElementById("rangeStart").value = S.rangeStart;
+  document.getElementById("rangeEnd").value = S.rangeEnd;
+  Array.prototype.forEach.call(document.querySelectorAll("#strategySeg button"), function(b){
+    b.className = (b.dataset.s === S.strategy) ? "on" : "";
+  });
+  const host = document.getElementById("rangeQuick");
+  if (host.childElementCount === 0){
+    [["1 个月", 1], ["3 个月", 3], ["6 个月", 6]].forEach(function(p){
+      const b = document.createElement("button");
+      b.className = "btn sm"; b.textContent = p[0];
+      b.onclick = function(){
+        S.rangeStart = todayISO();
+        S.rangeEnd = addDays(addMonths(todayISO(), p[1]), -1);
+        save(); renderRange(); renderPreview();
+      };
+      host.appendChild(b);
+    });
+    const b2 = document.createElement("button");
+    b2.className = "btn sm"; b2.textContent = "整个月（从本月 1 号起）";
+    b2.onclick = function(){
+      const p = monthOf(todayISO());
+      S.rangeStart = firstDayOfMonth(p.y, p.m);
+      S.rangeEnd = lastDayOfMonth(p.y, p.m + 2);
+      save(); renderRange(); renderPreview();
+    };
+    host.appendChild(b2);
+  }
+}
+
+function plan(){
+  const dates = rangeDates(S.rangeStart, S.rangeEnd);
+  const res = { dates: dates, willWrite: 0, rest: 0, skipped: 0, keptManual: 0, existing: 0, conflict: 0 };
+  if (!dates.length || !S.cycle.length) return res;
+  dates.forEach(function(d){
+    const id = plannedTypeId(d);
+    const has = assignmentsOf(d).length > 0;
+    if (has) res.existing++;
+    if (!id){ res.rest++; return; }
+    if (S.skipHolidays && isHoliday(d)){ res.skipped++; return; }
+    if (S.strategy === "keep" && has) return;
+    if (S.strategy === "overwrite" && isManual(d)){ res.keptManual++; return; }
+    res.willWrite++;
+  });
+  return res;
+}
+function renderPreview(){
+  const p = plan();
+  const days = p.dates.length;
+  if (!days){ document.getElementById("preview").innerHTML = "请选择有效的日期区间。"; return; }
+  document.getElementById("preview").innerHTML =
+    "区间共 <b>" + days + "</b> 天 → 将写入 <b>" + p.willWrite + "</b> 条排班，<b>" + p.rest + "</b> 天按周期是休息" +
+    (S.skipHolidays ? "，跳过法定节假日 <b>" + p.skipped + "</b> 天" : "") +
+    (p.keptManual ? "，保留手工调整 <b>" + p.keptManual + "</b> 天" : "") +
+    (S.strategy === "keep" && p.existing ? "，已有排班 <b>" + p.existing + "</b> 天不动" : "");
+}
+
+/* ============================================================
+ * 8. 生成 / 撤销
+ * ============================================================ */
+function generate(){
+  const p = plan();
+  if (!p.dates.length){ toast("日期区间无效"); return; }
+  if (S.rangeEnd > addDays(S.rangeStart, 366)){ toast("区间最长 12 个月，请缩小范围"); return; }
+  snapshot();
+  let wrote = 0;
+  p.dates.forEach(function(d){
+    const id = plannedTypeId(d);
+    const has = assignmentsOf(d).length > 0;
+    if (!id){                       // 周期里这天休息
+      const shouldClear =
+        (S.strategy === "reset") ||                     // 重排且清手工：一律清掉
+        (S.strategy === "overwrite" && !isManual(d));   // 重排但保留手工：只清没手工改过的
+      if (shouldClear) delete S.assignments[d];
+      return;
+    }
+    if (S.skipHolidays && isHoliday(d)) return;
+    if (S.strategy === "keep" && has) return;
+    if (S.strategy === "overwrite" && isManual(d)) return;
+    S.assignments[d] = [{ typeId: id, note: "" }];
+    wrote++;
+  });
+  save(); pushUndoEnabled(); renderAll();
+  toast("已铺排 " + wrote + " 条排班", true);
+}
+function undo(){
+  const raw = undoStack.pop();
+  if (!raw) return;
+  const o = JSON.parse(raw);
+  S.assignments = o.assignments; S.manualDays = o.manualDays;
+  save(); pushUndoEnabled(); renderAll(); toast("已撤销上一步");
+}
+
+/* ============================================================
+ * 9. 渲染：日历
+ * ============================================================ */
+function renderCalendar(){
+  const y = cursor.y, m = cursor.m;
+  document.getElementById("monLabel").textContent = y + " 年 " + m + " 月";
+  const first = firstDayOfMonth(y, m);
+  const lead = weekdayIndex(first);
+  const gridStart = addDays(first, -lead);
+  const today = todayISO();
+  const host = document.getElementById("grid");
+  host.innerHTML = "";
+  for (let i = 0; i < 42; i++){
+    const d = addDays(gridStart, i);
+    const mm = monthOf(d);
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if (mm.m !== m) cell.className += " out";
+    if (d === today) cell.className += " today";
+    const h = holidayOf(d);
+    if (h && h[1]) cell.className += " holiday";
+    if (h && !h[1]) cell.className += " makeup";
+    if (d >= S.rangeStart && d <= S.rangeEnd && mm.m === m) cell.className += " inrange";
+
+    const ci = cycleIndexOf(d);
+    let html = '<div class="dn"><b>' + mm.m + "/" + Number(d.slice(8)) + '</b>' +
+               (ci === null ? '' : '<span class="cyc" title="周期第' + (ci + 1) + '天">D' + (ci + 1) + '</span>') + '</div>';
+    if (h && h[1]) html += '<div class="hb">休 · ' + esc(h[0]) + '</div>';
+    if (h && !h[1]) html += '<div class="mb">班 · ' + esc(h[0]) + '</div>';
+
+    const list = assignmentsOf(d);
+    list.slice(0, 2).forEach(function(a){
+      const t = typeById(a.typeId);
+      html += '<div class="chip2" style="background:' + (t ? t.color : "#9CA3AF") + '">' +
+              '<span>' + esc(t ? t.name : "?") + '</span><span>' + (t ? t.start : "") + '</span></div>';
+    });
+    if (list.length > 2) html += '<div class="tiny">+' + (list.length - 2) + ' 个</div>';
+    if (!list.length && isManual(d)) html += '<div class="chip2 restchip">休息</div>';
+    if (isManual(d)) html += '<div class="manual">✎</div>';
+    cell.innerHTML = html;
+    cell.onclick = function(){ openDayEditor(d); };
+    host.appendChild(cell);
+  }
+
+  const lg = document.getElementById("legend");
+  lg.innerHTML = "";
+  S.shiftTypes.forEach(function(t){
+    const s = document.createElement("span");
+    s.className = "pill";
+    s.innerHTML = '<span class="dot" style="background:' + t.color + '"></span>' + esc(t.name);
+    lg.appendChild(s);
+  });
+  lg.innerHTML += '<span class="pill" style="color:var(--ok)">休 · 法定节假日</span><span class="pill" style="color:var(--warn)">班 · 调休上班</span>';
+  const lc = document.getElementById("legendCycle");
+  lc.textContent = "D1–D" + S.cycle.length + " = 周期第几天";
+}
+
+/* ============================================================
+ * 10. 渲染：统计
+ * ============================================================ */
+function renderStats(){
+  const dates = rangeDates(S.rangeStart, S.rangeEnd);
+  document.getElementById("statRange").textContent = S.rangeStart + " ~ " + S.rangeEnd + "（" + dates.length + " 天）";
+  let shifts = 0, workDays = 0, skipped = 0, manual = 0;
+  const byType = {};
+  let longest = 0, cur = 0;
+  dates.forEach(function(d){
+    const list = assignmentsOf(d);
+    if (isHoliday(d)) skipped++;
+    if (list.length){ workDays++; shifts += list.length; cur++; longest = Math.max(longest, cur); }
+    else cur = 0;
+    if (isManual(d)) manual++;
+    list.forEach(function(a){ byType[a.typeId] = (byType[a.typeId] || 0) + 1; });
+  });
+  const restDays = dates.length - workDays;
+  const kpis = [
+    ["排班条数", shifts], ["上班天数", workDays], ["休息天数", restDays],
+    ["最长连续上班", longest + " 天"], ["节假日", skipped + " 天"], ["手工调整", manual + " 天"]
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(function(k){
+    return '<div class="kpi"><div class="v">' + k[1] + '</div><div class="k">' + k[0] + '</div></div>';
+  }).join("");
+
+  const max = Math.max.apply(null, [1].concat(Object.keys(byType).map(function(k){ return byType[k]; })));
+  const host = document.getElementById("bars");
+  const keys = Object.keys(byType);
+  if (!keys.length){ host.innerHTML = '<div class="tiny">区间内还没有排班。</div>'; return; }
+  host.innerHTML = keys.map(function(k){
+    const t = typeById(k);
+    const v = byType[k];
+    return '<div class="bar-row"><span>' + esc(t ? t.name : "?") + '</span>' +
+           '<span class="bar"><i style="width:' + (v / max * 100) + '%;background:' + (t ? t.color : "#999") + '"></i></span>' +
+           '<span class="tiny">' + v + ' 天</span></div>';
+  }).join("");
+}
+
+/* ============================================================
+ * 11. 模板列表
+ * ============================================================ */
+function renderPatterns(){
+  const host = document.getElementById("patternList");
+  host.innerHTML = "";
+  if (!S.patterns.length){
+    host.innerHTML = '<div class="tiny">还没有保存的模板。调好周期后点上面「💾 存为模板」，就能在多个班制之间切换。</div>';
+    return;
+  }
+  S.patterns.forEach(function(p, i){
+    const row = document.createElement("div");
+    row.className = "type-row";
+    row.innerHTML = '<div class="grow"><div class="tname">' + esc(p.name) + '</div>' +
+                    '<div class="tmeta">' + p.cycle.length + ' 天 · ' +
+                    p.cycle.map(function(id){ return id ? esc(typeName(id)) : "休"; }).join("/") + '</div></div>';
+    const use = document.createElement("button");
+    use.className = "btn sm"; use.textContent = "套用";
+    use.onclick = function(){
+      S.cycle = p.cycle.slice(); S.patternName = p.name; S.anchor = p.anchor; sel = 0;
+      save(); renderAll(); toast("已套用模板：" + p.name);
+    };
+    const del = document.createElement("button");
+    del.className = "btn sm ghost danger"; del.textContent = "删除";
+    del.onclick = function(){ S.patterns.splice(i, 1); save(); renderPatterns(); };
+    row.appendChild(use); row.appendChild(del);
+    host.appendChild(row);
+  });
+}
+
+/* ============================================================
+ * 12. 弹层：某一天 / 班次类型
+ * ============================================================ */
+function openModal(html){
+  const host = document.getElementById("modalHost");
+  host.innerHTML = '<div class="mask"><div class="modal">' + html + '</div></div>';
+  host.querySelector(".mask").onclick = function(e){ if (e.target.classList.contains("mask")) closeModal(); };
+}
+function closeModal(){ document.getElementById("modalHost").innerHTML = ""; }
+
+/** 页面内确认框（不用原生 confirm，避免阻塞页面） */
+function askConfirm(title, text, onOk){
+  openModal(
+    '<h3>' + esc(title) + '</h3>' +
+    '<div class="small muted" style="margin:6px 0 16px">' + esc(text) + '</div>' +
+    '<div class="row"><span class="grow"></span>' +
+    '<button class="btn sm ghost" id="cfNo">取消</button>' +
+    '<button class="btn sm primary" id="cfYes">确定</button></div>'
+  );
+  document.getElementById("cfNo").onclick = closeModal;
+  document.getElementById("cfYes").onclick = function(){ closeModal(); onOk(); };
+}
+
+/** 页面内输入框（不用原生 prompt） */
+function askName(title, def, onOk){
+  openModal(
+    '<h3>' + esc(title) + '</h3>' +
+    '<div class="field" style="margin:10px 0 16px"><label>名称</label>' +
+    '<input type="text" id="nmInput" value="' + esc(def) + '"></div>' +
+    '<div class="row"><span class="grow"></span>' +
+    '<button class="btn sm ghost" id="nmNo">取消</button>' +
+    '<button class="btn sm primary" id="nmYes">保存</button></div>'
+  );
+  const inp = document.getElementById("nmInput");
+  inp.focus(); inp.select();
+  document.getElementById("nmNo").onclick = closeModal;
+  document.getElementById("nmYes").onclick = function(){
+    const v = inp.value.trim();
+    if (!v){ toast("请填名称"); return; }
+    closeModal(); onOk(v);
+  };
+}
+
+function openDayEditor(d){
+  const ci = cycleIndexOf(d);
+  const h = holidayOf(d);
+  const planned = plannedTypeId(d);
+  const list = assignmentsOf(d).slice();
+  const rows = list.map(function(a, i){
+    const t = typeById(a.typeId);
+    return '<div class="assign">' +
+      '<span class="dot" style="background:' + (t ? t.color : "#999") + '"></span>' +
+      '<span class="nm">' + esc(t ? t.name : "?") + '</span>' +
+      '<span class="tiny">' + (t ? timeText(t) : "") + '</span>' +
+      '<span class="grow"></span>' +
+      '<input type="text" data-note="' + i + '" placeholder="备注" value="' + esc(a.note || "") + '" style="max-width:130px">' +
+      '<button class="btn sm ghost danger" data-del="' + i + '">删</button></div>';
+  }).join("") || '<div class="tiny" style="margin-bottom:8px">这一天还没有排班（按周期是：' + typeName(planned) + '）。</div>';
+
+  const picks = S.shiftTypes.map(function(t){
+    return '<button class="pickbtn" data-add="' + t.id + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</button>';
+  }).join("");
+
+  openModal(
+    '<h3>' + d + ' · ' + weekdayName(d) + '</h3>' +
+    '<div class="tiny" style="margin-bottom:12px">' +
+      (ci === null ? "周期外" : "周期第 <b>" + (ci + 1) + "</b> 天，周期里安排的是：" + esc(typeName(planned))) +
+      (h ? '　·　' + (h[1] ? '<span style="color:var(--ok)">休 · ' : '<span style="color:var(--warn)">班 · ') + esc(h[0]) + '</span>' : "") +
+    '</div>' +
+    rows +
+    '<div class="sep"></div>' +
+    '<div class="tiny" style="margin-bottom:7px">加一个班次 / 换班</div>' +
+    '<div class="plist">' + picks + '</div>' +
+    '<div class="row" style="margin-top:12px">' +
+      '<button class="btn sm" id="dRest">这天休息</button>' +
+      '<button class="btn sm" id="dReset">恢复成周期值</button>' +
+      '<span class="grow"></span>' +
+      '<button class="btn sm ghost" id="dClose">关闭</button>' +
+    '</div>'
+  );
+
+  document.querySelectorAll("#modalHost [data-del]").forEach(function(b){
+    b.onclick = function(){
+      snapshot();
+      const i = Number(b.dataset.del);
+      const arr = assignmentsOf(d).slice(); arr.splice(i, 1);
+      S.assignments[d] = arr; S.manualDays[d] = true;
+      save(); renderAll(); openDayEditor(d);
+    };
+  });
+  document.querySelectorAll("#modalHost [data-add]").forEach(function(b){
+    b.onclick = function(){
+      snapshot();
+      const arr = assignmentsOf(d).slice();
+      arr.push({ typeId: b.dataset.add, note: "" });
+      S.assignments[d] = arr; S.manualDays[d] = true;
+      save(); renderAll(); openDayEditor(d);
+    };
+  });
+  document.querySelectorAll("#modalHost [data-note]").forEach(function(inp){
+    inp.onchange = function(){
+      snapshot();
+      const i = Number(inp.dataset.note);
+      const arr = assignmentsOf(d).slice();
+      if (arr[i]) arr[i].note = inp.value;
+      S.assignments[d] = arr; S.manualDays[d] = true;
+      save(); renderAll();
+    };
+  });
+  document.getElementById("dRest").onclick = function(){
+    snapshot();
+    S.assignments[d] = []; S.manualDays[d] = true;
+    save(); renderAll(); openDayEditor(d); toast(d + " 设为休息");
+  };
+  document.getElementById("dReset").onclick = function(){
+    snapshot();
+    delete S.manualDays[d];
+    const id = plannedTypeId(d);
+    if (id) S.assignments[d] = [{ typeId: id, note: "" }]; else delete S.assignments[d];
+    save(); renderAll(); openDayEditor(d); toast("已恢复为周期值");
+  };
+  document.getElementById("dClose").onclick = closeModal;
+}
+
+function openTypeEditor(id){
+  const t = id ? typeById(id) : null;
+  const colors = PALETTE.map(function(c){
+    return '<button class="pickbtn" data-color="' + c + '" style="padding:5px 7px"><span class="dot" style="background:' + c + '"></span></button>';
+  }).join("");
+  openModal(
+    '<h3>' + (t ? "编辑班次" : "新建班次") + '</h3>' +
+    '<div class="tiny" style="margin-bottom:12px">名称和时间会带到日历上；结束时间早于开始时间就按跨天算（例如 24 小时班 08:00→08:00）。</div>' +
+    '<div class="row"><div class="field grow"><label>名称</label><input type="text" id="fName" value="' + esc(t ? t.name : "") + '" placeholder="例如：护学岗"></div></div>' +
+    '<div class="row" style="margin-top:9px">' +
+      '<div class="field grow"><label>开始</label><input type="time" id="fStart" value="' + (t ? t.start : "08:00") + '"></div>' +
+      '<div class="field grow"><label>结束</label><input type="time" id="fEnd" value="' + (t ? t.end : "18:00") + '"></div>' +
+      '<div class="field"><label>颜色</label><input type="color" id="fColor" value="' + (t ? t.color : PALETTE[S.shiftTypes.length % PALETTE.length]) + '"></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:9px">' + colors + '</div>' +
+    '<div class="row" style="margin-top:14px">' +
+      (t ? '<button class="btn sm danger" id="fDel">删除班次</button>' : "") +
+      '<span class="grow"></span>' +
+      '<button class="btn sm ghost" id="fCancel">取消</button>' +
+      '<button class="btn sm primary" id="fSave">保存</button>' +
+    '</div>'
+  );
+  document.querySelectorAll("#modalHost [data-color]").forEach(function(b){
+    b.onclick = function(){ document.getElementById("fColor").value = b.dataset.color; };
+  });
+  document.getElementById("fCancel").onclick = closeModal;
+  document.getElementById("fSave").onclick = function(){
+    const name = document.getElementById("fName").value.trim();
+    if (!name){ toast("请填名称"); return; }
+    const data = {
+      name: name,
+      start: document.getElementById("fStart").value || "08:00",
+      end: document.getElementById("fEnd").value || "18:00",
+      color: document.getElementById("fColor").value
+    };
+    if (t) Object.assign(t, data);
+    else S.shiftTypes.push(Object.assign({ id: uid("t_") }, data));
+    save(); closeModal(); renderAll();
+  };
+  if (t){
+    document.getElementById("fDel").onclick = function(){ closeModal(); deleteType(t.id); };
+  }
+}
+function deleteType(id){
+  const used = S.cycle.filter(function(x){ return x === id; }).length;
+  const doDelete = function(){
+    S.shiftTypes = S.shiftTypes.filter(function(t){ return t.id !== id; });
+    S.cycle = S.cycle.map(function(x){ return x === id ? null : x; });
+    save(); renderAll(); toast("已删除班次");
+  };
+  if (!used){ doDelete(); return; }
+  askConfirm("删除这个班次？",
+    "「" + typeName(id) + "」在周期里用了 " + used + " 天，删除后这几天会变成「休息」。",
+    doDelete);
+}
+
+/* ============================================================
+ * 13. 导出 / 重置 / toast
+ * ============================================================ */
+function exportConfig(){
+  const data = {
+    patternName: S.patternName, anchor: S.anchor, cycle: S.cycle.map(function(id){ return id ? typeName(id) : null; }),
+    shiftTypes: S.shiftTypes, skipHolidays: S.skipHolidays, strategy: S.strategy,
+    range: [S.rangeStart, S.rangeEnd], manualDays: Object.keys(S.manualDays),
+    assignmentsCount: Object.keys(S.assignments).length
+  };
+  const txt = JSON.stringify(data, null, 2);
+  openModal(
+    '<h3>导出我的配置</h3>' +
+    '<div class="tiny" style="margin-bottom:10px">把这段发给我，我就能照着你的实际班制把 App 改对。</div>' +
+    '<textarea id="expTxt" rows="14" style="font-family:ui-monospace,Consolas,monospace;font-size:12px">' + esc(txt) + '</textarea>' +
+    '<div class="row" style="margin-top:12px"><button class="btn sm primary" id="expCopy">复制</button>' +
+    '<span class="grow"></span><button class="btn sm ghost" id="expClose">关闭</button></div>'
+  );
+  document.getElementById("expCopy").onclick = function(){
+    const el = document.getElementById("expTxt");
+    el.select();
+    try{ document.execCommand("copy"); toast("已复制到剪贴板"); }catch(e){ toast("请手动复制"); }
+  };
+  document.getElementById("expClose").onclick = closeModal;
+}
+function toast(msg, withUndo){
+  const host = document.getElementById("toastHost");
+  host.innerHTML = '<div class="toast"><span>' + esc(msg) + '</span>' +
+    (withUndo ? '<button id="toastUndo">撤销</button>' : '') + '</div>';
+  if (withUndo){
+    document.getElementById("toastUndo").onclick = function(){ undo(); host.innerHTML = ""; };
+  }
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ host.innerHTML = ""; }, withUndo ? 6000 : 2600);
+}
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+/* ============================================================
+ * 14. 事件绑定与启动
+ * ============================================================ */
+function renderAll(){
+  renderTypes(); renderCycle(); renderPicker(); renderRange(); renderPreview();
+  renderCalendar(); renderStats(); renderPatterns(); pushUndoEnabled();
+}
+
+document.getElementById("patternName").oninput = function(){ S.patternName = this.value; save(); };
+document.getElementById("anchor").onchange = function(){ S.anchor = this.value || todayISO(); save(); renderAll(); };
+document.getElementById("skipHolidays").onchange = function(){ S.skipHolidays = this.checked; save(); renderPreview(); renderCalendar(); };
+document.getElementById("rangeStart").onchange = function(){ S.rangeStart = this.value; save(); renderPreview(); renderStats(); renderCalendar(); };
+document.getElementById("rangeEnd").onchange = function(){ S.rangeEnd = this.value; save(); renderPreview(); renderStats(); renderCalendar(); };
+document.getElementById("strategySeg").onclick = function(e){
+  const b = e.target.closest("button"); if (!b) return;
+  S.strategy = b.dataset.s; save(); renderRange(); renderPreview();
+};
+document.getElementById("btnAddType").onclick = function(){ openTypeEditor(null); };
+document.getElementById("btnAddDay").onclick = function(){ snapshot(); S.cycle.push(S.shiftTypes[0] ? S.shiftTypes[0].id : null); sel = S.cycle.length - 1; save(); renderAll(); };
+document.getElementById("btnDelDay").onclick = function(){
+  if (S.cycle.length <= 1){ toast("周期至少要留 1 天"); return; }
+  snapshot(); S.cycle.pop(); if (sel >= S.cycle.length) sel = S.cycle.length - 1; save(); renderAll();
+};
+document.getElementById("btnSavePattern").onclick = function(){
+  askName("给这个周期起个名字", S.patternName || "我的周期", function(name){
+    S.patterns.push({ name: name, anchor: S.anchor, cycle: S.cycle.slice() });
+    S.patternName = name; save(); renderAll(); toast("已保存模板");
+  });
+};
+document.getElementById("btnGenerate").onclick = generate;
+document.getElementById("btnUndo").onclick = undo;
+document.getElementById("monPrev").onclick = function(){ cursor = shiftMonth(cursor, -1); renderCalendar(); };
+document.getElementById("monNext").onclick = function(){ cursor = shiftMonth(cursor, 1); renderCalendar(); };
+document.getElementById("monToday").onclick = function(){ const p = monthOf(todayISO()); cursor = { y: p.y, m: p.m }; renderCalendar(); };
+function shiftMonth(c, n){ const m = c.m + n; if (m < 1) return { y: c.y - 1, m: 12 }; if (m > 12) return { y: c.y + 1, m: 1 }; return { y: c.y, m: m }; }
+document.getElementById("btnTheme").onclick = function(){
+  S.theme = (S.theme === "dark") ? "light" : "dark";
+  document.documentElement.dataset.theme = S.theme; save();
+};
+document.getElementById("btnExport").onclick = exportConfig;
+document.getElementById("btnReset").onclick = function(){
+  askConfirm("重置？", "会清空所有设置和已铺排的班，回到初始状态。", function(){
+    localStorage.removeItem(STORE_KEY);
+    S = defaultState(); sel = 0; undoStack = [];
+    const p = monthOf(todayISO()); cursor = { y: p.y, m: p.m };
+    document.documentElement.dataset.theme = S.theme;
+    renderAll(); toast("已重置");
+  });
+};
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModal(); });
+
+(function init(){
+  document.documentElement.dataset.theme = S.theme || "light";
+  const p = monthOf(todayISO());
+  cursor = (S.rangeStart && S.rangeStart.slice(0, 7) === todayISO().slice(0, 7))
+    ? { y: p.y, m: p.m } : monthOf(S.rangeStart || todayISO());
+  renderAll();
+})();
+</script>
+</body>
+</html>
