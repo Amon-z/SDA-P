@@ -1,0 +1,151 @@
+{
+    "formatVersion": 1,
+    "appVersion": "1.5.0",
+    "exportedAt": "2026-09-12 02:09:51",
+    "shiftTypes": [
+        {
+            "id": 1,
+            "name": "早班",
+            "startTime": "08:00",
+            "endTime": "18:00",
+            "color": -11751600,
+            "isDefault": true,
+            "sortOrder": 1,
+            "updatedAt": 1789189242965
+        },
+        {
+            "id": 2,
+            "name": "夜班",
+            "startTime": "20:00",
+            "endTime": "08:00",
+            "color": -14575885,
+            "isDefault": true,
+            "sortOrder": 2,
+            "updatedAt": 1789189242965
+        },
+        {
+            "id": 3,
+            "name": "休息",
+            "startTime": "-",
+            "endTime": "-",
+            "color": -26624,
+            "isDefault": true,
+            "sortOrder": 3,
+            "updatedAt": 1789189242965
+        }
+    ],
+    "shifts": [
+        {
+            "id": 3,
+            "date": "2026-09-12",
+            "shiftTypeId": 1,
+            "startTime": "08:00",
+            "endTime": "18:00",
+            "note": "",
+            "updatedAt": 1789196233332
+        },
+        {
+            "id": 4,
+            "date": "2026-09-12",
+            "shiftTypeId": 2,
+            "startTime": "20:00",
+            "endTime": "08:00",
+            "note": "",
+            "updatedAt": 1789191370669
+        }
+    ],
+    "alarms": [],
+    "reminderRules": [
+        {
+            "id": 1,
+            "shiftTypeId": 1,
+            "leadMinutes": 60,
+            "enabled": true,
+            "vibrate": true,
+            "updatedAt": 1789189312953
+        },
+        {
+            "id": 2,
+            "shiftTypeId": 2,
+            "leadMinutes": 60,
+            "enabled": true,
+            "vibrate": true,
+            "updatedAt": 1789191544892
+        }
+    ],
+    "rotationPatterns": [
+        {
+            "id": 1,
+            "name": "白白夜夜休休",
+            "sequence": [
+                1,
+                1,
+                2,
+                2,
+                3,
+                3
+            ],
+            "anchorDate": "2026-09-12",
+            "skipHolidays": false,
+            "isPreset": true,
+            "updatedAt": 1789192235813
+        },
+        {
+            "id": 2,
+            "name": "做二休二",
+            "sequence": [
+                1,
+                1,
+                3,
+                3
+            ],
+            "anchorDate": "2026-09-12",
+            "skipHolidays": false,
+            "isPreset": true,
+            "updatedAt": 1789192235813
+        },
+        {
+            "id": 3,
+            "name": "上二休一",
+            "sequence": [
+                1,
+                1,
+                3
+            ],
+            "anchorDate": "2026-09-12",
+            "skipHolidays": false,
+            "isPreset": true,
+            "updatedAt": 1789192235813
+        },
+        {
+            "id": 4,
+            "name": "三班两运转",
+            "sequence": [
+                1,
+                2,
+                3
+            ],
+            "anchorDate": "2026-09-12",
+            "skipHolidays": false,
+            "isPreset": true,
+            "updatedAt": 1789192235813
+        },
+        {
+            "id": 5,
+            "name": "常白班",
+            "sequence": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                3,
+                3
+            ],
+            "anchorDate": "2026-09-12",
+            "skipHolidays": false,
+            "isPreset": true,
+            "updatedAt": 1789192235813
+        }
+    ]
+}

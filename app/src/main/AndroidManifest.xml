@@ -3,6 +3,17 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
+      Android 11+ 的包可见性：不声明的话 resolveActivity 会一律返回 null，
+      我们就无法判断"设备上到底有没有能接收分享的应用"。
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
+    <!--
       权限说明（P0 已收紧）：
       - 移除了 MANAGE_EXTERNAL_STORAGE 与读写媒体权限（原版本为备份功能申请，属于过宽权限）
       - 保留的权限都服务于"提醒"这一核心能力，且不涉及用户隐私数据

@@ -31,4 +31,7 @@ interface AlarmDao {
 
     @Query("UPDATE alarms SET enabled = 0")
     suspend fun disableAll()
+
+    @Query("DELETE FROM alarms")
+    suspend fun deleteAll()
 }

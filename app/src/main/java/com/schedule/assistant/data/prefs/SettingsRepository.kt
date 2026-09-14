@@ -14,7 +14,9 @@ data class AppSettings(
     /** 0 = 跟随系统，1 = 浅色，2 = 深色 */
     val themeMode: Int = 0,
     /** 0 = 跟随系统，1 = 中文，2 = 英文 */
-    val languageMode: Int = 0
+    val languageMode: Int = 0,
+    /** 是否已经看过首次启动的权限引导 */
+    val guideShown: Boolean = false
 )
 
 @Singleton
@@ -23,11 +25,13 @@ class SettingsRepository @Inject constructor(
 ) {
     private val themeKey = intPreferencesKey("theme_mode")
     private val languageKey = intPreferencesKey("language_mode")
+    private val guideKey = androidx.datastore.preferences.core.booleanPreferencesKey("guide_shown")
 
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             themeMode = prefs[themeKey] ?: 0,
-            languageMode = prefs[languageKey] ?: 0
+            languageMode = prefs[languageKey] ?: 0,
+            guideShown = prefs[guideKey] ?: false
         )
     }
 
@@ -37,5 +41,9 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setLanguageMode(mode: Int) {
         dataStore.edit { it[languageKey] = mode }
+    }
+
+    suspend fun setGuideShown(shown: Boolean) {
+        dataStore.edit { it[guideKey] = shown }
     }
 }

@@ -60,4 +60,7 @@ interface ShiftDao {
 
     @Query("SELECT COUNT(*) FROM shifts")
     suspend fun count(): Int
+
+    @Query("DELETE FROM shifts")
+    suspend fun deleteAll()
 }

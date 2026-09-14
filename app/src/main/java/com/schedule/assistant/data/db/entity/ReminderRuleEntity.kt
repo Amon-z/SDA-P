@@ -3,6 +3,7 @@ package com.schedule.assistant.data.db.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * 提醒规则：绑定到某个**班次类型**，而不是绑定到星期。
@@ -14,6 +15,7 @@ import androidx.room.PrimaryKey
     tableName = "reminder_rules",
     indices = [Index(value = ["shiftTypeId"], unique = true)]
 )
+@Serializable
 data class ReminderRuleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** 绑定的班次类型 */

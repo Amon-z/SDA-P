@@ -3,6 +3,7 @@ package com.schedule.assistant.data.db.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * 一次排班：某天 + 某个班次类型 + 具体起止时间 + 备注。
@@ -14,6 +15,7 @@ import androidx.room.PrimaryKey
     tableName = "shifts",
     indices = [Index(value = ["date"])]
 )
+@Serializable
 data class ShiftEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** yyyy-MM-dd */

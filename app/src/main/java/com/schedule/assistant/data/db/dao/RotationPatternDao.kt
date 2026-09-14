@@ -31,4 +31,7 @@ interface RotationPatternDao {
 
     @Delete
     suspend fun delete(entity: RotationPatternEntity)
+
+    @Query("DELETE FROM rotation_patterns")
+    suspend fun deleteAll()
 }

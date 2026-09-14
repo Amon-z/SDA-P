@@ -2,6 +2,7 @@ package com.schedule.assistant.data.db.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * 轮班模板：用"周期序列 + 起始锚点"描述真实班制。
@@ -10,6 +11,7 @@ import androidx.room.PrimaryKey
  * 排班时只要给出区间，就能按周期一天天推下去——这才是"一键铺满三个月"的正确做法。
  */
 @Entity(tableName = "rotation_patterns")
+@Serializable
 data class RotationPatternEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,

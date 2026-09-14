@@ -2,12 +2,14 @@ package com.schedule.assistant.data.db.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * 闹钟：目前是独立的（按星期重复），P1 会升级为「跟随班次」的提醒规则。
  * timeMinutes = 小时 * 60 + 分钟，便于排序与比较。
  */
 @Entity(tableName = "alarms")
+@Serializable
 data class AlarmEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,

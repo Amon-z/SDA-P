@@ -61,6 +61,9 @@ class ExportManager @Inject constructor(
         val chooser = Intent.createChooser(intent, "导出排班").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        // 先判断有没有能接收分享的应用：没有就直接返回 false，
+        // 让界面提示"文件已导出到某处"，而不是弹一个"没有任何应用可执行此操作"的系统提示
+        if (intent.resolveActivity(context.packageManager) == null) return false
         return try {
             context.startActivity(chooser)
             true

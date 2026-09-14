@@ -1,3 +1,16 @@
+> **⚠️ 本仓库已完成技术栈迁移（2026-09）**
+>
+> 当前代码已从「Java + XML 界面」整体迁移到 **Kotlin + Jetpack Compose + Hilt + Room + Flow**，最新版本 **v1.5.0**。
+>
+> - 使用与安装说明：[dist/安装说明.md](dist/安装说明.md)
+> - 更新日志：[CHANGELOG.md](CHANGELOG.md)
+> - 迁移进度与验证记录：[docs/迁移进度.md](docs/迁移进度.md)
+> - 开发环境与构建命令：[docs/开发环境.md](docs/开发环境.md)
+>
+> **下面这份 README 描述的是迁移前的原始项目**（Java/XML 时代的功能与架构说明），
+> 保留它是因为其中关于产品定位、功能规划与路线图的描述仍然有效；
+> 涉及具体技术实现的部分请以上面几份文档为准。
+
 # 排班助手 (Scheduling Assistant)
 
 ## 项目简介

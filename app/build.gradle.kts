@@ -57,10 +57,9 @@ android {
 
     buildTypes {
         release {
-            // 迁移期说明：先关闭 R8 混淆，确保"装上就能跑"。
-            // 待功能稳定后（P5 阶段）再开启，并配合真机回归验证。
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // P5：开启 R8 全模式（代码缩减 + 混淆 + 优化）
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
         }

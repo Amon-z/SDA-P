@@ -34,4 +34,7 @@ interface ShiftTypeDao {
 
     @Delete
     suspend fun delete(entity: ShiftTypeEntity)
+
+    @Query("DELETE FROM shift_types")
+    suspend fun deleteAll()
 }

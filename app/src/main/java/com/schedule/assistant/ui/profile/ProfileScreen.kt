@@ -22,14 +22,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.schedule.assistant.BuildConfig
 import com.schedule.assistant.data.prefs.AppSettings
+import java.io.File
 
 @Composable
 fun ProfileScreen(
@@ -38,6 +43,23 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     var confirmClear by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    // 选择备份文件（走系统文件选择器，不需要存储权限）
+    val pickBackup = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val tmp = File(context.cacheDir, "restore.json")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                }
+                viewModel.restoreBackup(tmp)
+            }.onFailure { /* 读取失败时忽略，界面无变化 */ }
+        }
+    }
 
     Column(
         Modifier
@@ -69,6 +91,40 @@ fun ProfileScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ---- 备份与恢复 ----
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.padding(14.dp)) {
+                Text("备份与恢复", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "备份包含班次类型、排班、闹钟、提醒规则与轮班模板；恢复会覆盖当前全部数据（失败自动回滚）。",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = viewModel::exportBackup, modifier = Modifier.weight(1f)) {
+                        Text("导出备份", fontSize = 13.sp)
+                    }
+                    OutlinedButton(
+                        onClick = { pickBackup.launch(arrayOf("application/json", "*/*")) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("恢复备份", fontSize = 13.sp)
+                    }
+                }
+                message?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }

@@ -45,6 +45,11 @@ fun AppRoot(viewModel: RootViewModel = hiltViewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     ScheduleTheme(themeMode = settings.themeMode) {
+        // 首次启动引导：把通知/精确闹钟/后台运行三件事一次说清
+        if (!settings.guideShown) {
+            FirstRunGuideDialog(onDismiss = viewModel::markGuideShown)
+        }
+
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentDestination = backStackEntry?.destination
