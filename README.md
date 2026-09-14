@@ -100,7 +100,8 @@
 
 ## 下载与安装
 
-- **安装包与说明**：[dist/安装说明.md](dist/安装说明.md)
+- **下载最新安装包**：[Releases](https://github.com/leon-to-77/SDA-P/releases/latest)
+- **安装与升级说明**：[dist/安装说明.md](dist/安装说明.md)
 - **版本历史**：[CHANGELOG.md](CHANGELOG.md)
 - 覆盖安装**不会丢数据**；注意 **v1.7.1 起换用了新的签名密钥**（旧的发布密钥曾在原项目历史中被公开），
   从更早版本升级需先导出 JSON 备份、卸载后重装再导入
