@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>排班助手 · HTML 原型</title>
+<style>
+/* ============ 主题变量 ============ */
+:root{
+  --primary:#2196F3; --primary-dark:#1976D2; --accent:#FF4081; --error:#E53935;
+  --bg:#F1F4F9; --surface:#FFFFFF; --surface-2:#FFFFFF; --surface-3:#F7F9FC;
+  --text:#111827; --text-2:#6B7280; --text-3:#9CA3AF;
+  --line:#E8ECF2; --line-2:#F1F4F9;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.06);
+  --radius:16px;
+}
+html[data-theme="dark"]{
+  --primary:#64B5F6; --primary-dark:#1976D2;
+  --bg:#0F1115; --surface:#1B1E24; --surface-2:#22262E; --surface-3:#181B21;
+  --text:#ECEFF4; --text-2:#9AA3AE; --text-3:#6B7280;
+  --line:#2B3039; --line-2:#22262E;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;
+  background:radial-gradient(1200px 600px at 20% 0%, #dfe9f7 0%, #eef2f8 45%, #e8ecf3 100%);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--text);padding:24px 16px;
+}
+html[data-theme="dark"] body{background:radial-gradient(1200px 600px at 20% 0%, #1b2432 0%, #12151b 55%, #0d0f13 100%)}
+
+/* ============ 手机外框 ============ */
+.shell-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.shell{
+  position:relative;width:392px;height:822px;background:var(--bg);border-radius:40px;overflow:hidden;
+  box-shadow:0 0 0 10px #14181f, 0 0 0 12px #2a2f38, 0 30px 60px rgba(15,23,42,.35);
+  display:flex;flex-direction:column;
+}
+.statusbar{
+  height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;font-size:13px;font-weight:600;color:var(--text);background:var(--surface);
+}
+.statusbar .right{display:flex;align-items:center;gap:5px;font-size:11px}
+.appbar{
+  flex:0 0 auto;background:var(--surface);padding:2px 16px 10px;display:flex;align-items:center;
+  justify-content:space-between;gap:8px;border-bottom:1px solid var(--line-2);
+}
+.appbar h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+.appbar .sub{font-size:11px;color:var(--text-3);margin-top:2px}
+.appbar .actions{display:flex;align-items:center;gap:6px}
+.linkbtn{
+  border:0;background:transparent;color:var(--primary);font-size:13px;font-weight:600;
+  padding:8px 10px;border-radius:10px;cursor:pointer;font-family:inherit;
+}
+.linkbtn:active{background:var(--line-2)}
+.main{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:12px 14px 90px;scrollbar-width:thin}
+.main::-webkit-scrollbar{width:6px}
+.main::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+
+/* ============ 通用组件 ============ */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.card.tight{padding:12px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px}
+.muted{color:var(--text-2)}
+.small{font-size:12px}
+.tiny{font-size:11px;color:var(--text-3)}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grow{flex:1 1 auto;min-width:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--surface-3);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--text-2);white-space:nowrap}
+.badge{font-size:10px;font-weight:700;color:#fff;background:var(--primary);border-radius:6px;padding:2px 6px}
+.badge.gray{background:var(--text-3)}
+.btn{
+  border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:inherit;background:var(--surface-3);color:var(--text);border:1px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .06s;
+}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--primary);color:#fff;border-color:transparent}
+.btn.danger{background:transparent;color:var(--error);border-color:color-mix(in srgb,var(--error) 35%,transparent)}
+.btn.block{width:100%}
+.btn.sm{padding:7px 10px;font-size:12.5px;border-radius:10px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--primary)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;gap:8px}
+.empty{text-align:center;color:var(--text-3);padding:34px 10px;font-size:13px;line-height:1.9}
+.empty .big{font-size:34px;display:block;margin-bottom:6px;opacity:.7}
+.fab-row{position:sticky;bottom:0;display:flex;gap:10px;padding-top:4px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+input[type=text],input[type=time],input[type=date],input[type=email],input[type=number],select,textarea{
+  width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-3);
+  color:var(--text);font-size:15px;font-family:inherit;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent)}
+textarea{min-height:96px;resize:vertical;line-height:1.6}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text-3) 50%),linear-gradient(135deg,var(--text-3) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.seg{display:flex;background:var(--surface-3);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--text-2);font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 4px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--primary);color:#fff}
+.switch{position:relative;width:46px;height:27px;flex:0 0 46px;border-radius:999px;background:var(--line);border:0;cursor:pointer;transition:background .18s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.switch.on{background:var(--primary)}
+.switch.on::after{transform:translateX(19px)}
+.listrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-2)}
+.listrow:last-child{border-bottom:0;padding-bottom:0}
+.listrow .k{font-size:14px;font-weight:600}
+.listrow .v{font-size:12px;color:var(--text-3);margin-top:3px}
+
+/* ============ 底部导航 ============ */
+.tabbar{
+  position:absolute;left:0;right:0;bottom:0;height:70px;display:flex;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px 10px;z-index:20;
+}
+.tabbar button{
+  flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--text-3);font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer;padding:4px 0;border-radius:12px;
+}
+.tabbar button svg{width:22px;height:22px;stroke-width:1.9}
+.tabbar button.on{color:var(--primary)}
+.tabbar button.on svg{stroke-width:2.2}
+
+/* ============ 日历 ============ */
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.monthbar .m{font-size:17px;font-weight:800;letter-spacing:.3px}
+.iconbtn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--surface-3);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.iconbtn:active{background:var(--line-2)}
+.weekhead{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.weekhead div{text-align:center;font-size:11px;color:var(--text-3);font-weight:700;padding:4px 0}
+.weekhead div.wk{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{
+  position:relative;aspect-ratio:1/1.06;border-radius:12px;border:1.5px solid transparent;background:var(--surface-3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-family:inherit;
+  color:var(--text);font-size:13px;font-weight:600;padding:2px;overflow:hidden;
+}
+.day.out{opacity:.32}
+.day.has{color:var(--c);background:color-mix(in srgb,var(--c) 13%,var(--surface));border-color:color-mix(in srgb,var(--c) 26%,transparent)}
+.day.today{box-shadow:inset 0 0 0 1.4px var(--primary)}
+.day.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 14%,var(--surface));color:var(--primary);box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 22%,transparent)}
+.day .lbl{font-size:9.5px;font-weight:700;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.day .num{line-height:1}
+.day .bar{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:3px;background:var(--c)}
+.overview{display:flex;flex-wrap:wrap;gap:6px}
+.ov{display:flex;align-items:center;gap:6px;background:var(--surface-3);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600}
+
+/* ============ 班次类型 ============ */
+.typecard{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:10px}
+.typebar{width:6px;align-self:stretch;border-radius:6px;flex:0 0 6px}
+.typenum{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+
+/* ============ 闹钟 ============ */
+.alarm{display:flex;align-items:center;gap:14px;padding:16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:10px;cursor:pointer}
+.alarm.off{opacity:.55}
+.alarm .t{font-size:29px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.05}
+.alarm .nm{font-size:14px;font-weight:700;margin-bottom:3px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;background:var(--surface-3);color:var(--text-3);border:1px solid var(--line);cursor:pointer;font-family:inherit}
+.chip.on{background:var(--primary);color:#fff;border-color:transparent}
+
+/* ============ 统计 ============ */
+.filterrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px}
+.filterrow::-webkit-scrollbar{display:none}
+.fchip{border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer;font-family:inherit}
+.fchip.on{background:var(--primary);color:#fff;border-color:transparent}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.kpi{background:var(--surface-3);border:1px solid var(--line);border-radius:13px;padding:11px 12px}
+.kpi .kv{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.kpi .kl{font-size:11px;color:var(--text-3);margin-top:3px}
+.kpi .ks{font-size:10.5px;color:var(--text-3);margin-top:1px}
+.legend{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.leg{display:flex;align-items:center;gap:9px;font-size:12.5px}
+.leg .pc{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:132px;overflow-x:auto;padding-top:6px}
+.bars .bar{flex:0 0 11px;background:linear-gradient(180deg,var(--primary),color-mix(in srgb,var(--primary) 55%,#fff));border-radius:4px 4px 2px 2px;min-height:3px;position:relative}
+.bars .bar span{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:8.5px;color:var(--text-3);white-space:nowrap}
+.bartrack{margin-bottom:20px}
+
+/* ============ 弹层 ============ */
+.scrim{position:absolute;inset:0;background:rgba(10,14,20,.45);opacity:0;transition:opacity .18s;z-index:30;backdrop-filter:blur(1px)}
+.scrim.show{opacity:1}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;z-index:31;
+  transform:translateY(102%);transition:transform .22s cubic-bezier(.32,.72,0,1);max-height:88%;display:flex;flex-direction:column;
+  box-shadow:0 -10px 40px rgba(0,0,0,.25);
+}
+.sheet.show{transform:translateY(0)}
+.sheet .hd{padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between}
+.sheet .hd h3{margin:0;font-size:16px;font-weight:800}
+.sheet .bd{padding:0 18px 6px;overflow-y:auto}
+.sheet .ft{padding:10px 18px 22px;display:flex;gap:9px;border-top:1px solid var(--line-2)}
+.sheet .ft .btn{flex:1}
+.grab{width:38px;height:4px;border-radius:9px;background:var(--line);margin:8px auto 0}
+.dialog{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:26px;z-index:32}
+.dlgroot{position:absolute;inset:0;z-index:34}
+.dlgmask{position:absolute;inset:0;background:rgba(10,14,20,.5);backdrop-filter:blur(1px)}
+.dlgroot .dialog{z-index:35}
+.dialog .box{background:var(--surface);border-radius:20px;padding:20px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3);transform:scale(.94);opacity:0;transition:.16s}
+.dialog.show .box{transform:scale(1);opacity:1}
+.dialog h3{margin:0 0 8px;font-size:16.5px}
+.dialog p{margin:0;font-size:13.5px;color:var(--text-2);line-height:1.65}
+.dialog .bars2{display:flex;gap:9px;margin-top:18px}
+.dialog .bars2 .btn{flex:1}
+.pickrow{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface-3);margin-bottom:9px;cursor:pointer;width:100%;text-align:left;font-family:inherit}
+.pickrow:active{border-color:var(--primary)}
+.pickrow .nm{font-size:14.5px;font-weight:700}
+.ring{position:absolute;inset:0;z-index:40;background:linear-gradient(160deg,#0f172a,#1e293b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:30px;text-align:center}
+.ring .bells{font-size:52px;animation:shake 1.1s infinite}
+@keyframes shake{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+.ring .tm{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.ring .nm{font-size:17px;opacity:.9}
+.ring .cta{display:flex;gap:12px;margin-top:26px;width:100%}
+.ring .cta .btn{flex:1;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)}
+.ring .cta .btn.primary{background:#fff;color:#0f172a;border-color:transparent}
+.toast{
+  position:absolute;left:50%;bottom:96px;transform:translate(-50%,14px);background:rgba(17,24,39,.94);color:#fff;
+  padding:11px 16px;border-radius:12px;font-size:13px;z-index:60;opacity:0;transition:.2s;max-width:82%;text-align:center;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hint{display:flex;gap:9px;background:color-mix(in srgb,var(--primary) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--primary) 22%,transparent);color:var(--text-2);border-radius:12px;padding:11px 12px;font-size:12px;line-height:1.6;margin-bottom:12px}
+.hint b{color:var(--text)}
+.caption{color:#5b6572;font-size:12.5px;max-width:392px;text-align:center;line-height:1.8}
+html[data-theme="dark"] .caption{color:#8b95a3}
+@media (max-width:460px){
+  body{padding:0;gap:0}
+  .shell{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  .caption{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="shell-wrap">
+  <div class="shell" id="shell">
+    <div class="statusbar">
+      <span id="clock">9:41</span>
+      <span class="right">●●●● 4G ▮▮▮</span>
+    </div>
+    <div class="appbar">
+      <div>
+        <h1 id="barTitle">排班助手</h1>
+        <div class="sub" id="barSub"></div>
+      </div>
+      <div class="actions" id="barActions"></div>
+    </div>
+    <div class="main" id="screen"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div id="layer"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="caption">排班助手 · HTML 原型 &nbsp;|&nbsp; 数据存在浏览器本地，刷新不丢</div>
+</div>
+
+<script>
+/* ==========================================================
+   排班助手 HTML 原型 —— 复刻原 Android App 的概念与业务规则
+   1) 班次类型（名称/默认时间/颜色/默认不可删）
+   2) 班次：一天一个，同日再排 = 覆盖
+   3) 自动排班：周模板 + 日期区间，整段覆盖
+   4) 工时口径：跨天 +24h、起止相同=24h、结束 00:00 按 23:59、"-" 跳过
+   5) 闹钟：独立于排班（与原 App 一致，暂未打通）
+   ========================================================== */
+
+/* ---------- 基础工具 ---------- */
+const KEY = 'sa_proto_v1';
+const WEEK = ['日','一','二','三','四','五','六'];
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+const sameMonth = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const hexA = (hex, a) => {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const isTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '');
+const weekLabel = days => {
+  if (!days || days.length === 0) return '仅响一次';
+  if (days.length === 7) return '每天';
+  const work = [1,2,3,4,5], pick = [...days].sort((a,b)=>a-b);
+  if (pick.join() === work.join()) return '工作日';
+  return '周' + pick.map(d => WEEK[d]).join('、');
+};
+
+/* ---------- 工时口径（与原 App 完全一致） ---------- */
+function workHours(start, end) {
+  if (!start || !end || start === '-' || end === '-') return 0;
+  if (!isTime(start) || !isTime(end)) return 0;
+  if (start === end) return 24;                       // 起止相同 = 24 小时工作制
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  let diff = toMin(end === '00:00' ? '23:59' : end) - toMin(start);
+  if (end === '00:00' && start === '00:00') return 24;
+  if (diff < 0) diff += 1440;                          // 跨天
+  return diff / 60;
+}
+const fmtHours = h => (Math.round(h * 100) / 100).toFixed(h % 1 === 0 ? 0 : 1) + ' 小时';
+const fmtRange = (s, e) => (s && s !== '-' ? s : '--') + ' – ' + (e && e !== '-' ? e : '--');
+
+/* ---------- 状态 ---------- */
+function defaultState() {
+  return {
+    types: [
+      { id: 't_day',   name: '早班', start: '08:00', end: '18:00', color: '#4CAF50', isDefault: true },
+      { id: 't_night', name: '夜班', start: '20:00', end: '08:00', color: '#2196F3', isDefault: true },
+      { id: 't_rest',  name: '休息', start: '-',     end: '-',     color: '#FF9800', isDefault: true }
+    ],
+    shifts: {}, alarms: [],
+    settings: { theme: 'system', notify: true, advance: 30, syncSystem: false },
+    profile: { name: '排班助手用户', email: '' }
+  };
+}
+function loadState() {
+  const d = defaultState();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return d;
+    const s = JSON.parse(raw);
+    return {
+      types: Array.isArray(s.types) && s.types.length ? s.types : d.types,
+      shifts: s.shifts || {}, alarms: s.alarms || [],
+      settings: Object.assign({}, d.settings, s.settings || {}),
+      profile: Object.assign({}, d.profile, s.profile || {})
+    };
+  } catch (e) { return d; }
+}
+let state = loadState();
+const ui = {
+  tab: 'home',
+  month: new Date(),                       // 日历当前月
+  selected: ymd(new Date()),               // 选中日期
+  stats: { kind: 'month', month: new Date(), start: null, end: null }
+};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const typeById = id => state.types.find(t => t.id === id) || { id, name: '已删除班次', color: '#9E9E9E', start: '-', end: '-' };
+const shiftOn = d => state.shifts[typeof d === 'string' ? d : ymd(d)];
+
+/* ---------- 主题 ---------- */
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = state.settings.theme;
+  const dark = t === 'dark' || (t === 'system' && mq.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+mq.addEventListener('change', () => { if (state.settings.theme === 'system') applyTheme(); });
+
+/* ---------- 提示 / 弹层 ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+function closeSheet() {
+  const layer = $('#layer');
+  const s = $('.sheet', layer), sc = $('.scrim', layer);
+  if (sc) sc.classList.remove('show');
+  if (s) {
+    s.classList.remove('show');
+    setTimeout(() => { if (layer.contains(s)) layer.innerHTML = ''; }, 230);
+  } else if (!layer.querySelector('.dlgroot')) {
+    layer.innerHTML = '';
+  }
+}
+/** 底部抽屉：html 为内容，onMount 拿到根元素可绑事件 */
+function openSheet(title, html, onMount, footer) {
+  const layer = $('#layer');
+  layer.innerHTML = `<div class="scrim"></div>
+    <div class="sheet"><div class="grab"></div>
+      <div class="hd"><h3>${title}</h3><button class="linkbtn" data-x>关闭</button></div>
+      <div class="bd">${html}</div>
+      ${footer ? `<div class="ft">${footer}</div>` : ''}
+    </div>`;
+  const sheet = $('.sheet', layer);
+  requestAnimationFrame(() => { $('.scrim', layer).classList.add('show'); sheet.classList.add('show'); });
+  $('.scrim', layer).onclick = closeSheet;
+  $$('[data-x]', layer).forEach(b => b.onclick = closeSheet);
+  if (onMount) onMount(sheet, layer);
+  return sheet;
+}
+/** 居中确认框：叠在抽屉之上，只清理自己，返回 Promise<boolean> */
+function confirmBox(title, msg, okText = '确定', danger = false) {
+  return new Promise(resolve => {
+    const root = document.createElement('div');
+    root.className = 'dlgroot';
+    root.innerHTML = `<div class="dlgmask"></div>
+      <div class="dialog"><div class="box">
+        <h3>${title}</h3><p>${msg}</p>
+        <div class="bars2">
+          <button class="btn" data-no>取消</button>
+          <button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${okText}</button>
+        </div>
+      </div></div>`;
+    $('#layer').appendChild(root);
+    const dlg = $('.dialog', root);
+    requestAnimationFrame(() => dlg.classList.add('show'));
+    const done = v => { root.remove(); resolve(v); };
+    $('[data-no]', root).onclick = () => done(false);
+    $('[data-yes]', root).onclick = () => done(true);
+  });
+}
+
+/* ---------- 图标 ---------- */
+const ICON = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"/></svg>',
+  shift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2.5"/><rect x="3" y="14" width="18" height="6" rx="2.5"/><path d="M7 7.5h4M7 17h6"/></svg>',
+  alarm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.6V13l2.4 1.6"/><path d="M4.6 5.2 6.9 3M19.4 5.2 17.1 3"/></svg>',
+  stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.2c1.3-3.6 4-5.4 7.5-5.4s6.2 1.8 7.5 5.4"/></svg>'
+};
+const TABS = [
+  { id: 'home', label: '首页', icon: 'home' },
+  { id: 'shift', label: '班次', icon: 'shift' },
+  { id: 'alarm', label: '闹钟', icon: 'alarm' },
+  { id: 'stats', label: '统计', icon: 'stats' },
+  { id: 'profile', label: '我的', icon: 'user' }
+];
+
+/* ==========================================================
+   首页：日历排班
+   ========================================================== */
+function renderHome() {
+  const m = ui.month, sel = ui.selected;
+  const first = new Date(m.getFullYear(), m.getMonth(), 1);
+  const startOffset = first.getDay();                                  // 周日起始
+  const gridStart = addDays(first, -startOffset);
+  const todayStr = ymd(new Date());
+
+  // 本月各类型计数
+  const monthCounts = {};
+  Object.keys(state.shifts).forEach(k => {
+    const d = parseYmd(k);
+    if (sameMonth(d, m)) {
+      const id = state.shifts[k].typeId;
+      monthCounts[id] = (monthCounts[id] || 0) + 1;
+    }
+  });
+
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(gridStart, i), ds = ymd(d);
+    const sh = state.shifts[ds], t = sh ? typeById(sh.typeId) : null;
+    const cls = ['day'];
+    if (!sameMonth(d, m)) cls.push('out');
+    if (sh) cls.push('has');
+    if (ds === todayStr) cls.push('today');
+    if (ds === sel) cls.push('sel');
+    cells += `<button class="${cls.join(' ')}" data-day="${ds}" ${sh ? `style="--c:${t.color}"` : ''}>
+      <span class="num">${d.getDate()}</span>
+      ${sh && t.name && t.start !== '-' ? `<span class="lbl">${esc(t.name)}</span>` : (sh ? `<span class="lbl">${esc(t.name)}</span>` : '')}
+      ${sh ? '<span class="bar"></span>' : ''}
+    </button>`;
+  }
+
+  const selShift = shiftOn(sel), selType = selShift ? typeById(selShift.typeId) : null;
+  const selDate = parseYmd(sel);
+  const selLabel = `${selDate.getMonth() + 1}月${selDate.getDate()}日 · 周${WEEK[selDate.getDay()]}`;
+
+  $('#screen').innerHTML = `
+    <div class="card">
+      <div class="monthbar">
+        <button class="iconbtn" data-act="prev-month">‹</button>
+        <div class="m">${m.getFullYear()}年${m.getMonth() + 1}月</div>
+        <div class="row" style="gap:6px">
+          <button class="iconbtn" data-act="today">今</button>
+          <button class="iconbtn" data-act="next-month">›</button>
+        </div>
+      </div>
+      <div class="weekhead">${WEEK.map((w, i) => `<div class="${i === 0 || i === 6 ? 'wk' : ''}">${w}</div>`).join('')}</div>
+      <div class="grid">${cells}</div>
+      <div class="overview" style="margin-top:12px">
+        ${state.types.map(t => `<span class="ov"><span class="dot" style="background:${t.color}"></span>${esc(t.name)} ${monthCounts[t.id] || 0} 天</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">${selLabel}</div>
+        ${selShift ? `<span class="tiny">最后更新 ${new Date(selShift.updatedAt || Date.now()).toLocaleDateString('zh-CN')}</span>` : ''}
+      </div>
+      ${selShift ? `
+        <div class="row" style="gap:12px;align-items:flex-start">
+          <span class="dot" style="background:${selType.color};width:12px;height:12px;flex:0 0 12px;margin-top:4px"></span>
+          <div class="grow">
+            <div style="font-size:16px;font-weight:800">${esc(selType.name)}</div>
+            <div class="small muted" style="margin-top:3px">${fmtRange(selShift.start, selShift.end)}
+              ${workHours(selShift.start, selShift.end) > 0 ? ` · ${fmtHours(workHours(selShift.start, selShift.end))}` : ' · 不计工时'}</div>
+            ${selShift.note ? `<div class="small" style="margin-top:8px;padding:9px 11px;background:var(--surface-3);border-radius:10px;line-height:1.6">📝 ${esc(selShift.note)}</div>` : ''}
+          </div>
+        </div>
+        <div class="btnrow" style="margin-top:14px">
+          <button class="btn sm grow" data-act="edit-shift">改班次</button>
+          <button class="btn sm grow" data-act="note">${selShift.note ? '改备注' : '加备注'}</button>
+          <button class="btn sm danger" data-act="del-shift">删除</button>
+        </div>
+      ` : `
+        <div class="empty" style="padding:18px 0 12px"><span class="big">🗓</span>这一天还没有排班</div>
+        <button class="btn primary block" data-act="add-shift">开始排班</button>
+      `}
+    </div>
+
+    <div class="hint">
+      <span>💡</span>
+      <div><b>原型规则：</b>一天只能有一个班次，同一天再排会提示覆盖；日历颜色来自班次类型；备注限 200 字。</div>
+    </div>`;
+
+  wireHome();
+}
+
+function wireHome() {
+  const s = $('#screen');
+  $$('[data-day]', s).forEach(b => b.onclick = () => {
+    ui.selected = b.dataset.day;
+    ui.month = parseYmd(b.dataset.day);
+    render();
+  });
+  $('[data-act="prev-month"]', s).onclick = () => { ui.month = addMonths(ui.month, -1); render(); };
+  $('[data-act="next-month"]', s).onclick = () => { ui.month = addMonths(ui.month, 1); render(); };
+  $('[data-act="today"]', s).onclick = () => { ui.month = new Date(); ui.selected = ymd(new Date()); render(); };
+  const add = $('[data-act="add-shift"]', s); if (add) add.onclick = () => pickType(null);
+  const ed  = $('[data-act="edit-shift"]', s); if (ed) ed.onclick = () => pickType(shiftOn(ui.selected));
+  const nb  = $('[data-act="note"]', s); if (nb) nb.onclick = () => editNote();
+  const db  = $('[data-act="del-shift"]', s); if (db) db.onclick = async () => {
+    if (await confirmBox('删除排班', '将删除 ' + ui.selected + ' 的排班，确定吗？', '删除', true)) {
+      delete state.shifts[ui.selected]; save(); render(); toast('已删除');
+    }
+  };
+}
+
+/* 选择班次类型（同日已有班次 → 先提示覆盖） */
+function pickType(existing) {
+  const dateLabel = ui.selected;
+  const html = state.types.map(t => `
+    <button class="pickrow" data-pick="${t.id}">
+      <span class="dot" style="background:${t.color};width:13px;height:13px;flex:0 0 13px"></span>
+      <div class="grow">
+        <div class="nm">${esc(t.name)}</div>
+        <div class="tiny">${fmtRange(t.start, t.end)}${workHours(t.start, t.end) ? ' · ' + fmtHours(workHours(t.start, t.end)) : ''}</div>
+      </div>
+      ${existing && existing.typeId === t.id ? '<span class="badge">当前</span>' : ''}
+    </button>`).join('') + `<div class="tiny" style="text-align:center;padding:6px 0 2px">${dateLabel}</div>`;
+
+  openSheet('选择班次类型', html, sheet => {
+    $$('[data-pick]', sheet).forEach(row => row.onclick = async () => {
+      const t = typeById(row.dataset.pick);
+      const cur = shiftOn(ui.selected);
+      if (cur && cur.typeId !== t.id) {
+        if (!await confirmBox('当天已有排班', `这一天已排「${esc(typeById(cur.typeId).name)}」，继续将覆盖原有排班。`, '覆盖')) return;
+      }
+      state.shifts[ui.selected] = {
+        typeId: t.id, start: t.start, end: t.end,
+        note: cur ? cur.note : '', updatedAt: Date.now()
+      };
+      save(); closeSheet(); render(); toast('已排班：' + t.name);
+    });
+  });
+}
+
+/* 备注 */
+function editNote() {
+  const sh = shiftOn(ui.selected) || { note: '' };
+  openSheet('备注', `
+    <div class="field">
+      <label>备注内容（最多 200 字）</label>
+      <textarea id="noteTa" maxlength="200" placeholder="例如：和同事换班、记得带工牌…">${esc(sh.note || '')}</textarea>
+      <div class="tiny" style="text-align:right;margin-top:6px"><span id="nc">${(sh.note || '').length}</span>/200</div>
+    </div>`, sheet => {
+    const ta = $('#noteTa', sheet), nc = $('#nc', sheet);
+    ta.oninput = () => nc.textContent = ta.value.length;
+    ta.focus();
+  }, `<button class="btn" data-x>取消</button><button class="btn primary" id="saveNote">保存</button>`);
+  setTimeout(() => {
+    const b = $('#saveNote');
+    if (b) b.onclick = () => {
+      let sh2 = shiftOn(ui.selected);
+      if (!sh2) { toast('请先给这一天排班'); return; }
+      sh2.note = $('#noteTa').value.trim(); sh2.updatedAt = Date.now();
+      save(); closeSheet(); render(); toast('备注已保存');
+    };
+    $$('[data-x]').forEach(b2 => b2.onclick = closeSheet);
+  }, 0);
+}
+
+/* ==========================================================
+   班次页：类型管理 + 自动排班
+   ========================================================== */
+function renderShift() {
+  $('#screen').innerHTML = `
+    <div class="hint">
+      <span>💡</span>
+      <div><b>班次类型</b>决定日历颜色、默认起止时间；内置的默认类型不能删除。自动排班会按周模板批量生成排班。</div>
+    </div>
+    ${state.types.map(t => `
+      <div class="typecard">
+        <span class="typebar" style="background:${t.color}"></span>
+        <div class="grow">
+          <div class="row" style="gap:7px">
+            <span style="font-size:15px;font-weight:800">${esc(t.name)}</span>
+            ${t.isDefault ? '<span class="badge gray">默认</span>' : ''}
+          </div>
+          <div class="small muted" style="margin-top:3px">${fmtRange(t.start, t.end)}${workHours(t.start, t.end) ? ' · ' + fmtHours(workHours(t.start, t.end)) : ''}</div>
+        </div>
+        <button class="btn sm" data-edit="${t.id}">编辑</button>
+        <button class="btn sm danger" data-del="${t.id}" ${t.isDefault ? 'disabled' : ''}>删除</button>
+      </div>`).join('')}
+    <div class="btnrow" style="margin-top:14px">
+      <button class="btn primary grow" data-act="new-type">＋ 新增类型</button>
+      <button class="btn grow" data-act="auto">⚡ 自动排班</button>
+    </div>`;
+
+  const s = $('#screen');
+  $('[data-act="new-type"]', s).onclick = () => typeForm(null);
+  $('[data-act="auto"]', s).onclick = autoSchedule;
+  $$('[data-edit]', s).forEach(b => b.onclick = () => typeForm(b.dataset.edit));
+  $$('[data-del]', s).forEach(b => b.onclick = async () => {
+    const t = typeById(b.dataset.del);
+    const used = Object.values(state.shifts).filter(x => x.typeId === t.id).length;
+    if (await confirmBox('删除班次类型',
+      `确定删除「${esc(t.name)}」吗？` + (used ? `<br><br>已有 <b>${used}</b> 天使用该类型，这些排班会标记为“已删除班次”。` : ''), '删除', true)) {
+      state.types = state.types.filter(x => x.id !== t.id);
+      save(); render(); toast('已删除');
+    }
+  });
+}
+
+function typeForm(id) {
+  const t = id ? typeById(id) : { id: '', name: '', start: '08:00', end: '18:00', color: '#9C27B0', isDefault: false };
+  const swatches = ['#4CAF50','#2196F3','#FF9800','#9C27B0','#F44336','#00BCD4','#795548','#607D8B'];
+  openSheet(id ? '编辑班次类型' : '新增班次类型', `
+    <div class="field"><label>名称</label><input type="text" id="fName" value="${esc(t.name)}" placeholder="例如：早班"></div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><label>开始时间</label><input type="time" id="fStart" value="${isTime(t.start) ? t.start : ''}"></div>
+      <div class="field grow"><label>结束时间</label><input type="time" id="fEnd" value="${isTime(t.end) ? t.end : ''}"></div>
+    </div>
+    <div class="tiny" style="margin:-4px 0 12px">时间留空表示不排工时（如“休息”）。开始与结束相同视为 24 小时。</div>
+    <div class="field"><label>颜色</label>
+      <div class="row" style="gap:8px;flex-wrap:wrap" id="fColors">
+        ${swatches.map(c => `<button class="dot" data-c="${c}" style="background:${c};width:30px;height:30px;border:2px solid ${c === t.color ? 'var(--text)' : 'transparent'}"></button>`).join('')}
+      </div>
+    </div>`, sheet => {
+    let color = t.color;
+    $$('[data-c]', sheet).forEach(b => b.onclick = () => {
+      color = b.dataset.c;
+      $$('[data-c]', sheet).forEach(x => x.style.borderColor = x.dataset.c === color ? 'var(--text)' : 'transparent');
+    });
+    sheet._getColor = () => color;
+  }, `<button class="btn" data-x>取消</button><button class="btn primary" id="saveType">保存</button>`);
+
+  setTimeout(() => {
+    const done = () => {
+      const name = $('#fName').value.trim();
+      if (!name) { toast('请输入名称'); return false; }
+      const start = $('#fStart').value || '-', end = $('#fEnd').value || '-';
+      const color = $('.sheet')._getColor ? $('.sheet')._getColor() : t.color;
+      if (id) Object.assign(typeById(id), { name, start, end, color });
+      else state.types.push({ id: uid('t_'), name, start, end, color, isDefault: false });
+      save(); closeSheet(); render(); toast('已保存');
+      return true;
+    };
+    $('#saveType').onclick = done;
+    $$('[data-x]').forEach(b => b.onclick = closeSheet);
+  }, 0);
+}
+
+/* 自动排班：周模板 + 日期区间（整段覆盖） */
+function autoSchedule() {
+  const today = new Date();
+  const d1 = ymd(today), d2 = ymd(addDays(today, 13));
+  const pattern = [null, null, null, null, null, null, null];   // 索引 0=周日 … 6=周六
+  const opts = sel => `<option value="">不排班</option>` +
+    state.types.map(t => `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${esc(t.name)}（${fmtRange(t.start, t.end)}）</option>`).join('');
+
+  openSheet('自动排班', `
+    <div class="row" style="gap:10px">
+      <div class="field grow"><label>开始日期</label><input type="date" id="aStart" value="${d1}"></div>
+      <div class="field grow"><label>结束日期</label><input type="date" id="aEnd" value="${d2}"></div>
+    </div>
+    <div class="field"><label>每周排班模板</label>
+      ${[1,2,3,4,5,6,0].map(d => `
+        <div class="row" style="gap:10px;margin-bottom:8px">
+          <div style="width:38px;font-size:13px;font-weight:700;color:var(--text-2)">周${WEEK[d]}</div>
+          <select class="grow" data-wd="${d}">${opts(null)}</select>
+        </div>`).join('')}
+    </div>
+    <div class="hint" style="margin-bottom:0">
+      <span>⚠️</span>
+      <div>生成时<b>先清空该区间内所有已有排班</b>，再按模板写入（与原 App 行为一致）。</div>
+    </div>`,
+    sheet => {
+      $$('[data-wd]', sheet).forEach(sel => sel.onchange = () => pattern[+sel.dataset.wd] = sel.value || null);
+    },
+    `<button class="btn" data-x>取消</button><button class="btn primary" id="genBtn">生成</button>`);
+
+  setTimeout(() => {
+    $('#genBtn').onclick = async () => {
+      const s = $('#aStart').value, e = $('#aEnd').value;
+      if (!s || !e) { toast('请选择日期区间'); return; }
+      if (parseYmd(s) > parseYmd(e)) { toast('结束日期不能早于开始日期'); return; }
+      if (!pattern.some(Boolean)) { toast('请至少给一天选择班次'); return; }
+
+      let cur = parseYmd(s), end = parseYmd(e), list = [];
+      while (cur <= end) {
+        const t = state.types.find(x => x.id === pattern[cur.getDay()]);
+        if (t) list.push({ date: ymd(cur), typeId: t.id, start: t.start, end: t.end, note: '' });
+        cur = addDays(cur, 1);
+      }
+      const days = Math.round((parseYmd(e) - parseYmd(s)) / 86400000) + 1;
+      const ok = await confirmBox('确认生成', `区间共 <b>${days}</b> 天，将写入 <b>${list.length}</b> 条排班。<br><br>该区间内已有排班会被清空后重建。`, '生成');
+      if (!ok) return;
+
+      let c2 = parseYmd(s);
+      while (c2 <= end) { delete state.shifts[ymd(c2)]; c2 = addDays(c2, 1); }
+      list.forEach(x => state.shifts[x.date] = { typeId: x.typeId, start: x.start, end: x.end, note: '', updatedAt: Date.now() });
+      save(); closeSheet();
+      ui.month = parseYmd(s); ui.selected = s; ui.tab = 'home';
+      render(); toast(`已生成 ${list.length} 条排班`);
+    };
+    $$('[data-x]').forEach(b => b.onclick = closeSheet);
+  }, 0);
+}
+
+/* ==========================================================
+   闹钟页（独立于排班，与原 App 一致）
+   ========================================================== */
+function renderAlarm() {
+  if (!state.alarms.length) {
+    $('#screen').innerHTML = `<div class="empty"><span class="big">⏰</span>还没有闹钟<br>点下面的按钮新建一个</div>
+      <button class="btn primary block" data-act="new-alarm">＋ 新建闹钟</button>
+      <div class="hint" style="margin-top:14px"><span>💡</span><div>原 App 的闹钟按“每天/每周几”响，<b>不会跟着排班走</b>——这条联动还没做，原型保持一致。</div></div>`;
+    $('#screen').querySelector('[data-act="new-alarm"]').onclick = () => alarmForm(null);
+    return;
+  }
+  const sorted = [...state.alarms].sort((a, b) => a.time.localeCompare(b.time));
+  $('#screen').innerHTML = sorted.map(a => `
+    <div class="alarm ${a.enabled ? '' : 'off'}" data-al="${a.id}">
+      <div class="grow">
+        <div class="t">${a.time}</div>
+        <div class="nm" style="margin-top:6px">${esc(a.name || '闹钟')}</div>
+        <div class="tiny">${weekLabel(a.days)}${a.snooze ? ` · 贪睡 ${a.snooze} 分钟` : ''}${a.vibrate ? ' · 震动' : ''}</div>
+        ${a.enabled ? `<div class="tiny" style="color:var(--primary);margin-top:4px">${countdown(a)}</div>` : ''}
+      </div>
+      <button class="switch ${a.enabled ? 'on' : ''}" data-tog="${a.id}" aria-label="开关"></button>
+    </div>`).join('') + `
+    <button class="btn primary block" style="margin-top:10px" data-act="new-alarm">＋ 新建闹钟</button>
+    <div class="hint" style="margin-top:14px"><span>💡</span><div>闹钟按“每天/每周几”独立触发，<b>不会跟着排班走</b>——与原 App 行为一致。</div></div>`;
+
+  const s = $('#screen');
+  $('[data-act="new-alarm"]', s).onclick = () => alarmForm(null);
+  $$('[data-tog]', s).forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    const a = state.alarms.find(x => x.id === b.dataset.tog);
+    a.enabled = !a.enabled; save(); render();
+    toast(a.enabled ? '已开启 ' + a.time : '已关闭 ' + a.time);
+  });
+  $$('[data-al]', s).forEach(c => c.onclick = () => alarmForm(c.dataset.al));
+}
+
+function nextRing(a) {
+  if (!a.enabled) return null;
+  const now = new Date();
+  for (let i = 0; i < 8; i++) {
+    const d = addDays(now, i), wd = d.getDay();
+    if (a.days && a.days.length && !a.days.includes(wd)) continue;
+    const [h, m] = a.time.split(':').map(Number);
+    const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
+    if (t > now) return t;
+  }
+  return null;
+}
+function countdown(a) {
+  const t = nextRing(a); if (!t) return '';
+  const diff = Math.round((t - new Date()) / 60000);
+  const d = Math.floor(diff / 1440), h = Math.floor((diff % 1440) / 60), m = diff % 60;
+  return '还有 ' + (d ? d + ' 天 ' : '') + (h ? h + ' 小时 ' : '') + m + ' 分钟响铃';
+}
+
+function alarmForm(id) {
+  const a = id ? state.alarms.find(x => x.id === id) : { id: '', name: '', time: '07:30', days: [], enabled: true, vibrate: true, snooze: 5, sound: '默认铃声' };
+  const days = [...(a.days || [])];
+  openSheet(id ? '编辑闹钟' : '新建闹钟', `
+    <div class="row" style="gap:10px">
+      <div class="field grow"><label>时间</label><input type="time" id="alTime" value="${a.time}"></div>
+      <div class="field grow"><label>名称</label><input type="text" id="alName" value="${esc(a.name)}" placeholder="早班提醒"></div>
+    </div>
+    <div class="field"><label>重复</label>
+      <div class="row" style="gap:6px">
+        ${[1,2,3,4,5,6,0].map(d => `<button class="chip ${days.includes(d) ? 'on' : ''}" data-d="${d}" style="flex:1;height:34px">${WEEK[d]}</button>`).join('')}
+      </div>
+      <div class="tiny" style="margin-top:6px">不选任何一天 = 只响一次</div>
+    </div>
+    <div class="row" style="gap:10px">
+      <div class="field grow"><label>铃声</label>
+        <select id="alSound">${['默认铃声','清脆','低沉','静音'].map(x => `<option ${x === a.sound ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      </div>
+      <div class="field grow"><label>贪睡间隔</label>
+        <select id="alSnooze">${[0,5,10,15,20].map(x => `<option value="${x}" ${x === a.snooze ? 'selected' : ''}>${x ? x + ' 分钟' : '不贪睡'}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="listrow"><div class="grow"><div class="k">震动</div><div class="v">响铃时同时震动</div></div>
+      <button class="switch ${a.vibrate ? 'on' : ''}" id="alVib"></button></div>
+    <div class="row" style="gap:9px;margin-top:12px">
+      <button class="btn sm grow" id="alTry">🔔 试听 / 试响</button>
+      ${id ? `<button class="btn sm danger" id="alDel">删除</button>` : ''}
+    </div>`,
+    sheet => {
+      let vib = a.vibrate;
+      $$('[data-d]', sheet).forEach(b => b.onclick = () => {
+        const d = +b.dataset.d;
+        const i = days.indexOf(d);
+        if (i >= 0) days.splice(i, 1); else days.push(d);
+        b.classList.toggle('on');
+      });
+      const v = $('#alVib', sheet); v.onclick = () => { vib = !vib; v.classList.toggle('on'); };
+      sheet._vib = () => vib;
+      $('#alTry', sheet).onclick = () => { beep(); toast('（原型）这是一次试响'); };
+      if (id) $('#alDel', sheet).onclick = async () => {
+        if (await confirmBox('删除闹钟', '确定删除这个闹钟吗？', '删除', true)) {
+          state.alarms = state.alarms.filter(x => x.id !== id); save(); render(); toast('已删除');
+        }
+      };
+    },
+    `<button class="btn" data-x>取消</button><button class="btn primary" id="alSave">保存</button>`);
+
+  setTimeout(() => {
+    $('#alSave').onclick = () => {
+      const time = $('#alTime').value, name = $('#alName').value.trim() || '闹钟';
+      if (!time) { toast('请选择时间'); return; }
+      const data = { time, name, days: [...days].sort((x, y) => x - y), vibrate: $('.sheet')._vib(),
+        snooze: +$('#alSnooze').value, sound: $('#alSound').value, enabled: true };
+      if (id) Object.assign(state.alarms.find(x => x.id === id), data);
+      else state.alarms.push(Object.assign({ id: uid('a_') }, data));
+      save(); closeSheet(); render(); toast('已保存');
+    };
+    $$('[data-x]').forEach(b => b.onclick = closeSheet);
+  }, 0);
+}
+
+/* 响铃：可试听、到点会真的弹出来（每 20 秒校一次） */
+let audioCtx;
+function beep() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime;
+    [0, .22, .44].forEach((off, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = i % 2 ? 880 : 660;
+      g.gain.setValueAtTime(0.0001, t0 + off);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + off + .02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + .18);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + off); o.stop(t0 + off + .2);
+    });
+  } catch (e) {}
+}
+const fired = new Set();
+function ringAlarm(a) {
+  beepIfAllowed();
+  const layer = $('#layer');
+  layer.innerHTML = `<div class="ring">
+    <div class="bells">🔔</div>
+    <div class="tm">${a.time}</div>
+    <div class="nm">${esc(a.name)}</div>
+    <div class="cta">
+      <button class="btn" id="snooze">贪睡 ${a.snooze || 5} 分钟</button>
+      <button class="btn primary" id="stop">关闭</button>
+    </div>
+  </div>`;
+  $('#stop', layer).onclick = () => { layer.innerHTML = ''; };
+  $('#snooze', layer).onclick = () => {
+    layer.innerHTML = '';
+    toast(`已贪睡，${a.snooze || 5} 分钟后再次提醒`);
+    setTimeout(() => ringAlarm(a), Math.max(5, a.snooze || 5) * 1000);   // 原型里按秒演示
+  };
+}
+function beepIfAllowed() { if (state.settings.notify) beep(); }
+function tick() {
+  const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), wd = now.getDay();
+  state.alarms.forEach(a => {
+    if (!a.enabled || a.time !== hm) return;
+    if (a.days && a.days.length && !a.days.includes(wd)) return;
+    const key = a.id + '@' + ymd(now) + ' ' + hm;
+    if (fired.has(key)) return;
+    fired.add(key); ringAlarm(a);
+  });
+  if ($('#clock')) $('#clock').textContent = now.getHours() + ':' + pad(now.getMinutes());
+}
+
+/* ==========================================================
+   统计页
+   ========================================================== */
+function statsRange() {
+  const st = ui.stats, now = new Date();
+  if (st.kind === 'month' || st.kind === 'last') {
+    const m = st.month;
+    return { from: new Date(m.getFullYear(), m.getMonth(), 1),
+             to: new Date(m.getFullYear(), m.getMonth() + 1, 0),
+             label: `${m.getFullYear()}年${m.getMonth() + 1}月`, paged: true };
+  }
+  if (st.kind === '3m') {
+    const from = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    return { from, to: now, label: `${ymd(from)} ~ ${ymd(now)}`, paged: false };
+  }
+  const from = st.start || new Date(now.getFullYear(), now.getMonth(), 1);
+  const to = st.end || now;
+  return { from, to, label: `${ymd(from)} ~ ${ymd(to)}`, paged: false };
+}
+function statsData() {
+  const { from, to } = statsRange();
+  const fromS = ymd(from), toS = ymd(to);
+  const list = Object.keys(state.shifts).filter(k => k >= fromS && k <= toS).sort()
+    .map(k => Object.assign({ date: k }, state.shifts[k]));
+
+  const counts = {};
+  list.forEach(s => counts[s.typeId] = (counts[s.typeId] || 0) + 1);
+  const total = list.reduce((n, s) => n + workHours(s.start, s.end), 0);
+  let max = null, min = null, worked = 0;
+  list.forEach(s => {
+    const h = workHours(s.start, s.end);
+    if (h <= 0) return;
+    worked++;
+    if (!max || h > max.h) max = { h, date: s.date };
+    if (!min || h < min.h) min = { h, date: s.date };
+  });
+  return { list, counts, total, worked, max, min, avg: worked ? total / worked : 0, from, to };
+}
+function renderStats() {
+  const d = statsData();
+  const kind = ui.stats.kind;
+  const bars = d.list.map(s => {
+    const h = workHours(s.start, s.end);
+    if (h <= 0) return '';
+    const pct = Math.round(h / 24 * 100);
+    const day = parseYmd(s.date).getDate();
+    return `<div class="bar" style="height:${Math.max(4, pct)}%" title="${s.date} · ${fmtHours(h)}"><span>${day}</span></div>`;
+  }).join('');
+  const circ = 2 * Math.PI * 54, entries = Object.keys(d.counts).map(id => ({ id, n: d.counts[id], t: typeById(id) }));
+  let offset = 0;
+  const arcs = entries.map(e => {
+    const len = circ * (e.n / d.list.length);
+    const seg = `<circle cx="70" cy="70" r="54" fill="none" stroke="${e.t.color}" stroke-width="20"
+      stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)"/>`;
+    offset += len; return seg;
+  }).join('');
+
+  $('#screen').innerHTML = `
+    <div class="filterrow">
+      ${[['month','本月'],['last','上月'],['3m','近三月'],['custom','自定义']].map(([k, l]) =>
+        `<button class="fchip ${kind === k ? 'on' : ''}" data-r="${k}">${l}</button>`).join('')}
+    </div>
+    ${d.paged ? `
+      <div class="between" style="margin-bottom:12px">
+        <button class="iconbtn" data-act="p">‹</button>
+        <div style="font-size:15px;font-weight:800">${d.label}</div>
+        <button class="iconbtn" data-act="n">›</button>
+      </div>` : `
+      <div class="card tight">
+        <div class="row" style="gap:10px">
+          <div class="field grow" style="margin:0"><label>开始</label><input type="date" id="sFrom" value="${ymd(d.from)}"></div>
+          <div class="field grow" style="margin:0"><label>结束</label><input type="date" id="sTo" value="${ymd(d.to)}"></div>
+        </div>
+      </div>`}
+
+    ${d.list.length === 0 ? `<div class="empty"><span class="big">📊</span>这个区间还没有排班数据</div>` : `
+      <div class="card">
+        <div class="card-head"><div class="card-title">工时概览</div><span class="tiny">${d.list.length} 天有排班 · ${d.worked} 天计入工时</span></div>
+        <div class="kpis">
+          <div class="kpi"><div class="kv">${(Math.round(d.total * 10) / 10)}</div><div class="kl">总工时（小时）</div></div>
+          <div class="kpi"><div class="kv">${d.avg ? (Math.round(d.avg * 10) / 10) : 0}</div><div class="kl">平均每班（小时）</div></div>
+          <div class="kpi"><div class="kv">${d.max ? (Math.round(d.max.h * 10) / 10) : '—'}</div><div class="kl">最长工时</div><div class="ks">${d.max ? d.max.date : ''}</div></div>
+          <div class="kpi"><div class="kv">${d.min ? (Math.round(d.min.h * 10) / 10) : '—'}</div><div class="kl">最短工时</div><div class="ks">${d.min ? d.min.date : ''}</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">班次分布</div><span class="tiny">共 ${d.list.length} 天</span></div>
+        <div class="row" style="align-items:center;gap:6px">
+          <svg viewBox="0 0 140 140" width="150" height="150" style="flex:0 0 150px">
+            <circle cx="70" cy="70" r="54" fill="none" stroke="var(--line)" stroke-width="20" opacity=".45"/>
+            ${arcs}
+            <text x="70" y="66" text-anchor="middle" font-size="21" font-weight="800" fill="var(--text)">${d.list.length}</text>
+            <text x="70" y="84" text-anchor="middle" font-size="11" fill="var(--text-3)">天</text>
+          </svg>
+          <div class="legend grow">
+            ${entries.map(e => `<div class="leg"><span class="dot" style="background:${e.t.color}"></span>${esc(e.t.name)}
+              <span class="pc">${e.n} · ${Math.round(e.n / d.list.length * 100)}%</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="card bartrack">
+        <div class="card-head"><div class="card-title">每日工时</div><span class="tiny">纵轴按 24 小时比例</span></div>
+        <div class="bars">${bars || '<div class="tiny">该区间没有计入工时的排班</div>'}</div>
+      </div>`}`;
+
+  const s = $('#screen');
+  $$('[data-r]', s).forEach(b => b.onclick = () => {
+    const k = b.dataset.r, now = new Date();
+    if (k === 'month') ui.stats = { kind: 'month', month: new Date(), start: null, end: null };
+    if (k === 'last') ui.stats = { kind: 'last', month: new Date(now.getFullYear(), now.getMonth() - 1, 1), start: null, end: null };
+    if (k === '3m') ui.stats = { kind: '3m', month: null, start: null, end: null };
+    if (k === 'custom') ui.stats = { kind: 'custom', month: null, start: d.from, end: d.to };
+    render();
+  });
+  const p = $('[data-act="p"]', s), n = $('[data-act="n"]', s);
+  if (p) p.onclick = () => { ui.stats.month = addMonths(ui.stats.month, -1); render(); };
+  if (n) n.onclick = () => { ui.stats.month = addMonths(ui.stats.month, 1); render(); };
+  const f = $('#sFrom', s), t = $('#sTo', s);
+  if (f) f.onchange = () => { ui.stats.start = parseYmd(f.value); ui.stats.kind = 'custom'; render(); };
+  if (t) t.onchange = () => { ui.stats.end = parseYmd(t.value); ui.stats.kind = 'custom'; render(); };
+}
+
+/* ==========================================================
+   我的
+   ========================================================== */
+function renderProfile() {
+  const p = state.profile, st = state.settings;
+  $('#screen').innerHTML = `
+    <div class="card">
+      <div class="row" style="gap:14px">
+        <div style="width:56px;height:56px;border-radius:50%;flex:0 0 56px;background:linear-gradient(135deg,var(--primary),#7C4DFF);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${esc((p.name || '排')[0])}</div>
+        <div class="grow">
+          <div style="font-size:17px;font-weight:800">${esc(p.name)}</div>
+          <div class="tiny" style="margin-top:4px">${esc(p.email || '未设置邮箱')}</div>
+        </div>
+        <button class="btn sm" data-act="edit-profile">编辑</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">偏好设置</div>
+      <div style="margin-bottom:12px">
+        <div class="small" style="font-weight:700;margin-bottom:7px">主题</div>
+        <div class="seg" id="segTheme">
+          ${[['system','跟随系统'],['light','浅色'],['dark','深色']].map(([k, l]) =>
+            `<button class="${st.theme === k ? 'on' : ''}" data-th="${k}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <div class="listrow"><div class="grow"><div class="k">班次提醒通知</div><div class="v">到点用通知提醒（原型用弹窗代替）</div></div>
+        <button class="switch ${st.notify ? 'on' : ''}" data-s="notify"></button></div>
+      <div class="listrow"><div class="grow"><div class="k">提前提醒</div><div class="v">当前：${st.advance} 分钟</div></div>
+        <select style="width:112px" id="advSel">${[0,5,10,15,30,60].map(x => `<option value="${x}" ${x === st.advance ? 'selected' : ''}>${x ? x + ' 分钟' : '不提前'}</option>`).join('')}</select></div>
+      <div class="listrow"><div class="grow"><div class="k">同步到系统闹钟</div><div class="v">在手机自带时钟里也建一条（原型仅示意）</div></div>
+        <button class="switch ${st.syncSystem ? 'on' : ''}" data-s="syncSystem"></button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px">数据管理</div>
+      <div class="listrow"><div class="grow"><div class="k">导出备份</div><div class="v">下载 JSON，含班次/类型/闹钟/设置</div></div>
+        <button class="btn sm" data-act="export">导出</button></div>
+      <div class="listrow"><div class="grow"><div class="k">导入备份</div><div class="v">从 JSON 恢复，会覆盖当前数据</div></div>
+        <button class="btn sm" data-act="import">导入</button></div>
+      <div class="listrow"><div class="grow"><div class="k">恢复默认班次类型</div><div class="v">重新加入早班/夜班/休息</div></div>
+        <button class="btn sm" data-act="reset-types">恢复</button></div>
+      <div class="listrow"><div class="grow"><div class="k" style="color:var(--error)">清空所有数据</div><div class="v">不可撤销</div></div>
+        <button class="btn sm danger" data-act="wipe">清空</button></div>
+      <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px">关于</div>
+      <div class="listrow"><div class="grow"><div class="k">版本</div><div class="v">对齐上游 v1.2.4（2025-03-02）</div></div><span class="pill">HTML 原型</span></div>
+      <div class="tiny" style="line-height:1.9;margin-top:10px">
+        这个原型复刻了原 App 的五个模块与核心规则：<br>
+        ① 班次类型（名称/时间/颜色，默认类型不可删）<br>
+        ② 排班一天一条，同日再排提示覆盖<br>
+        ③ 自动排班 = 周模板 + 区间整段覆盖<br>
+        ④ 工时口径：跨天 +24h、起止相同=24h、结束 00:00 按 23:59、"-" 跳过<br>
+        ⑤ 闹钟独立于排班（原 App 尚未打通，故此处也保持一致）<br>
+        数据保存在浏览器 localStorage，仅供演示。
+      </div>
+    </div>`;
+
+  const s = $('#screen');
+  $$('[data-th]', s).forEach(b => b.onclick = () => { state.settings.theme = b.dataset.th; save(); applyTheme(); render(); });
+  $$('[data-s]', s).forEach(b => b.onclick = () => { const k = b.dataset.s; state.settings[k] = !state.settings[k]; save(); render(); });
+  $('#advSel', s).onchange = e => { state.settings.advance = +e.target.value; save(); render(); };
+  $('[data-act="edit-profile"]', s).onclick = () => {
+    openSheet('编辑资料', `
+      <div class="field"><label>昵称</label><input type="text" id="pName" value="${esc(p.name)}"></div>
+      <div class="field"><label>邮箱</label><input type="email" id="pMail" value="${esc(p.email)}" placeholder="you@example.com"></div>`,
+      null, `<button class="btn" data-x>取消</button><button class="btn primary" id="pSave">保存</button>`);
+    setTimeout(() => {
+      $('#pSave').onclick = () => {
+        state.profile = { name: $('#pName').value.trim() || '排班助手用户', email: $('#pMail').value.trim() };
+        save(); closeSheet(); render(); toast('已保存');
+      };
+      $$('[data-x]').forEach(b => b.onclick = closeSheet);
+    }, 0);
+  };
+  $('[data-act="export"]', s).onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: '排班助手', version: 'v1.2.4-proto', exportedAt: new Date().toISOString(), data: state }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `排班助手备份-${ymd(new Date())}.json`;
+    a.click(); URL.revokeObjectURL(a.href); toast('已导出备份文件');
+  };
+  $('[data-act="import"]', s).onclick = () => $('#fileIn', s).click();
+  $('#fileIn', s).onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const j = JSON.parse(r.result);
+        const data = j.data || j;
+        if (!data.types || !data.shifts) throw new Error('格式不对');
+        if (!await confirmBox('导入备份', '导入会<b>覆盖当前所有数据</b>，确定吗？', '导入', true)) return;
+        state = { types: data.types, shifts: data.shifts || {}, alarms: data.alarms || [],
+                  settings: Object.assign(defaultState().settings, data.settings || {}),
+                  profile: Object.assign(defaultState().profile, data.profile || {}) };
+        save(); applyTheme(); render(); toast('导入成功');
+      } catch (err) { toast('导入失败：文件格式不正确'); }
+    };
+    r.readAsText(f);
+  };
+  $('[data-act="reset-types"]', s).onclick = async () => {
+    if (!await confirmBox('恢复默认类型', '将把早班/夜班/休息加回列表（已有的同名类型不会重复添加）。')) return;
+    defaultState().types.forEach(t => { if (!state.types.some(x => x.name === t.name)) state.types.push(t); });
+    save(); render(); toast('已恢复默认类型');
+  };
+  $('[data-act="wipe"]', s).onclick = async () => {
+    if (!await confirmBox('清空所有数据', '所有班次、类型、闹钟和设置都会被删除，且不可恢复。', '确认清空', true)) return;
+    state = defaultState(); save(); render(); toast('已清空');
+  };
+}
+
+/* ==========================================================
+   框架渲染
+   ========================================================== */
+function renderBar() {
+  const bar = { home: ['排班助手', '倒班族的日历 + 闹钟'], shift: ['班次', '类型管理与自动排班'], alarm: ['闹钟', '独立提醒'], stats: ['统计', '工时与班次分布'], profile: ['我的', '设置与数据'] }[ui.tab];
+  $('#barTitle').textContent = bar[0];
+  $('#barSub').textContent = bar[1];
+  const acts = $('#barActions');
+  acts.innerHTML = ui.tab === 'alarm' && state.alarms.length
+    ? `<button class="linkbtn" data-act="alloff">全部关闭</button>` : '';
+  if (ui.tab === 'alarm') {
+    const b = $('[data-act="alloff"]', acts);
+    if (b) b.onclick = () => {
+      state.alarms.forEach(a => a.enabled = false); save(); render(); toast('已关闭全部闹钟');
+    };
+  }
+}
+function renderTabs() {
+  $('#tabbar').innerHTML = TABS.map(t =>
+    `<button class="${ui.tab === t.id ? 'on' : ''}" data-tab="${t.id}">${ICON[t.icon]}<span>${t.label}</span></button>`).join('');
+  $$('[data-tab]').forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; render(); });
+}
+function render() {
+  applyTheme();
+  renderBar();
+  ({ home: renderHome, shift: renderShift, alarm: renderAlarm, stats: renderStats, profile: renderProfile }[ui.tab])();
+  renderTabs();
+  $('#screen').scrollTop = 0;
+}
+
+/* 启动 */
+render();
+tick();
+setInterval(tick, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排班助手 · 产品方案与开发计划</title>
+<style>
+  :root{
+    --primary:#2196F3; --primary-d:#1976D2; --green:#4CAF50; --orange:#FF9800;
+    --red:#E53935; --purple:#9C27B0; --teal:#009688; --gray:#90A0B0;
+    --bg:#EEF2F7; --card:#fff; --text:#111827; --text2:#5B6674; --text3:#93A1B0;
+    --line:#E5EAF1; --line2:#F2F5F9; --soft:#F7F9FC;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0F1216; --card:#181C22; --text:#ECEFF4; --text2:#9AA5B1; --text3:#6C7784;
+      --line:#262C35; --line2:#1E232A; --soft:#1B2027; --primary:#64B5F6;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 26px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:32px 18px 70px;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:27px;margin:0 0 8px;letter-spacing:-.3px}
+  h2{font-size:17px;margin:36px 0 14px;display:flex;align-items:center;gap:9px}
+  h2 .idx{width:24px;height:24px;border-radius:8px;background:var(--primary);color:#fff;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 24px}
+  h3{font-size:15px;margin:0 0 10px}
+  .meta{color:var(--text2);font-size:13px;margin-bottom:4px}
+  .meta b{color:var(--text)}
+  code{background:var(--line2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;color:var(--text2)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1fr 1fr}
+  @media (max-width:820px){.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+  @media (max-width:560px){.g3{grid-template-columns:1fr}}
+  .muted{color:var(--text2)}
+  .tiny{font-size:12px;color:var(--text3)}
+  .tag{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--line2);border:1px solid var(--line);color:var(--text2);font-weight:600;display:inline-block}
+  .tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .pill{font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 8px;color:#fff;background:var(--primary);white-space:nowrap}
+  .pill.p0{background:var(--red)}.pill.p1{background:var(--orange)}.pill.p2{background:var(--teal)}.pill.p3{background:var(--gray)}
+  .pill.ghost{background:transparent;color:var(--text2);border:1px solid var(--line)}
+
+  /* 定位卡 */
+  .hero{display:flex;gap:22px;flex-wrap:wrap;align-items:stretch}
+  .hero .lead{flex:1 1 420px;min-width:300px}
+  .hero .lead .big{font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.5;margin:0 0 12px}
+  .hero .lead p{margin:0 0 10px;color:var(--text2);font-size:13.5px}
+  .hero .side{flex:0 0 250px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .kv:last-child{border-bottom:0}
+  .kv b{font-weight:700}
+
+  /* 场景卡 */
+  .scene{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px}
+  .scene .n{font-size:11.5px;font-weight:800;color:var(--primary);letter-spacing:.5px}
+  .scene h3{margin:6px 0 8px;font-size:15.5px}
+  .scene p{margin:0;font-size:13px;color:var(--text2)}
+  .scene .quote{margin-top:12px;padding:10px 12px;background:var(--soft);border-left:3px solid var(--primary);border-radius:8px;font-size:12.5px;color:var(--text2)}
+
+  /* 差距表 */
+  table.t{width:100%;border-collapse:collapse;font-size:13px}
+  table.t th{text-align:left;font-size:11.5px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:0 10px 9px;border-bottom:1px solid var(--line)}
+  table.t td{padding:12px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+  table.t tr:last-child td{border-bottom:0}
+  table.t td.c{text-align:center}
+  .arrow{color:var(--text3);font-weight:700}
+
+  /* 方案块 */
+  .plan{border-left:3px solid var(--primary);padding-left:16px;margin-bottom:22px}
+  .plan:last-child{margin-bottom:0}
+  .plan .hd{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+  .plan .hd h3{margin:0;font-size:15.5px}
+  .nowvs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+  @media (max-width:640px){.nowvs{grid-template-columns:1fr}}
+  .nowvs>div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+  .nowvs .lb{font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--text3);margin-bottom:6px}
+  .nowvs ul{margin:0;padding-left:16px;font-size:12.5px;color:var(--text2)}
+  .nowvs li{margin-bottom:4px}
+  .design{font-size:12.5px;color:var(--text2);margin-top:8px}
+  .design b{color:var(--text)}
+
+  /* 关系图 */
+  .diagram{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:18px;font-size:12.5px;overflow-x:auto}
+  .diagram pre{margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.85;color:var(--text2);white-space:pre}
+  .diagram b{color:var(--primary-d);font-weight:700}
+  @media (prefers-color-scheme: dark){.diagram b{color:var(--primary)}}
+
+  /* 甘特 */
+  .gantt{overflow-x:auto}
+  .gantt .row{display:grid;grid-template-columns:130px repeat(24,minmax(20px,1fr));align-items:center;gap:3px;min-width:860px}
+  .gantt .row+.row{margin-top:6px}
+  .gantt .lbl{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gantt .wk{font-size:10.5px;color:var(--text3);text-align:center;font-variant-numeric:tabular-nums}
+  .gantt .b{height:22px;border-radius:7px;display:flex;align-items:center;padding:0 7px;color:#fff;font-size:10.5px;font-weight:700;overflow:hidden;white-space:nowrap}
+  .gantt .b.p0{background:var(--red)}.gantt .b.p1{background:var(--orange)}
+  .gantt .b.p2{background:var(--primary)}.gantt .b.p3{background:var(--purple)}
+  .gantt .b.p4{background:var(--teal)}.gantt .b.p5{background:var(--green)}
+  .gantt .b.p6{background:var(--gray)}
+
+  /* 阶段卡 */
+  .phase{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px 20px;margin-bottom:14px}
+  .phase .ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .phase .ph .no{font-size:12px;font-weight:800;color:#fff;background:var(--primary);border-radius:8px;padding:3px 9px}
+  .phase .ph h3{margin:0;font-size:16px}
+  .phase .ph .when{margin-left:auto;font-size:12px;color:var(--text3);font-weight:600}
+  .phase .goal{font-size:13.5px;color:var(--text2);margin:0 0 12px}
+  .phase .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:700px){.phase .cols{grid-template-columns:1fr}}
+  .phase ul{margin:0;padding-left:17px;font-size:13px;color:var(--text2)}
+  .phase li{margin-bottom:5px}
+  .phase .acc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:12.5px;color:var(--text2)}
+  .phase .acc b{color:var(--text)}
+
+  /* 决策点 */
+  .dec{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line2)}
+  .dec:last-child{border-bottom:0;padding-bottom:0}
+  .dec .no{flex:0 0 28px;height:28px;border-radius:9px;background:var(--soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--text2)}
+  .dec .h{font-size:14.5px;font-weight:700;margin-bottom:3px}
+  .dec .d{font-size:13px;color:var(--text2)}
+  .dec .rec{font-size:12.5px;margin-top:6px;color:var(--primary-d);font-weight:600}
+  @media (prefers-color-scheme: dark){.dec .rec{color:var(--primary)}}
+
+  .risk{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);font-size:13px}
+  .risk:last-child{border-bottom:0}
+  .risk .l{flex:0 0 132px;font-weight:700}
+  .risk .r{color:var(--text2)}
+  .lvl{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+  .lvl.hi{background:rgba(229,57,53,.14);color:#C62828}
+  .lvl.mid{background:rgba(255,152,0,.16);color:#B26A00}
+  .lvl.lo{background:rgba(76,175,80,.14);color:#2E7D32}
+  @media (prefers-color-scheme: dark){.lvl.hi{color:#EF9A9A}.lvl.mid{color:#FFB74D}.lvl.lo{color:#81C784}}
+
+  .slot{background:var(--soft);border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--text3);font-size:13px}
+  .slot b{color:var(--text2)}
+  .foot{margin-top:34px;color:var(--text3);font-size:12px;text-align:center;line-height:2}
+  /* ============ 互动评审层 ============ */
+  .rv-cmt{margin:-6px 0 12px}
+  .rv-cbtn{
+    background:var(--card);border:1px dashed var(--line);color:var(--text2);font-size:12.5px;font-weight:600;
+    padding:6px 12px;border-radius:999px;cursor:pointer;font-family:inherit;
+  }
+  .rv-cbtn:hover{border-color:var(--primary);color:var(--primary-d)}
+  .rv-cbtn.has{background:rgba(33,150,243,.1);border:1px solid var(--primary);color:var(--primary-d)}
+  .rv-ta{
+    width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:var(--soft);color:var(--text);font-size:13px;font-family:inherit;line-height:1.6;resize:vertical;min-height:62px;outline:none;
+  }
+  .rv-ta:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(33,150,243,.14)}
+  .rv-dec{margin-top:12px}
+  .rv-opts{display:flex;flex-direction:column;gap:7px}
+  .rv-opt{
+    display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);
+    border-radius:12px;background:var(--soft);cursor:pointer;font-size:13px;line-height:1.5;
+  }
+  .rv-opt:hover{border-color:var(--primary)}
+  .rv-opt.on{border-color:var(--primary);background:rgba(33,150,243,.08);box-shadow:0 0 0 2px rgba(33,150,243,.09)}
+  .rv-opt input{margin:3px 0 0;flex:0 0 auto;accent-color:var(--primary)}
+  .rv-opt .rec{
+    display:inline-block;margin-left:7px;font-size:10.5px;font-weight:800;color:#fff;background:var(--green);
+    border-radius:5px;padding:1px 6px;vertical-align:1px;
+  }
+  .rv-in,.rv-sel{
+    width:100%;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--soft);
+    color:var(--text);font-size:12.5px;font-family:inherit;outline:none;
+  }
+  .rv-in:focus,.rv-sel:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(33,150,243,.13)}
+  .rv-ta.req{margin-top:6px;min-height:46px;font-size:12px}
+  .rv-del{
+    border:1px solid var(--line);background:transparent;color:var(--text3);border-radius:8px;
+    width:26px;height:26px;cursor:pointer;font-size:12px;line-height:1;font-family:inherit;
+  }
+  .rv-del:hover{border-color:var(--red);color:var(--red)}
+  .rv-add{
+    margin-top:12px;background:var(--card);border:1px dashed var(--line);color:var(--primary-d);
+    font-size:13px;font-weight:700;padding:9px 14px;border-radius:11px;cursor:pointer;font-family:inherit;
+  }
+  .rv-add:hover{border-color:var(--primary)}
+  .rv-bar{
+    position:fixed;right:22px;bottom:22px;z-index:99;display:flex;align-items:center;gap:9px;
+    background:var(--primary);color:#fff;border:0;border-radius:999px;padding:12px 18px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(33,150,243,.4);font-family:inherit;font-size:13.5px;font-weight:700;
+  }
+  .rv-bar:hover{background:var(--primary-d)}
+  .rv-badge{background:rgba(255,255,255,.24);border-radius:999px;padding:1px 9px;font-size:12px}
+  .rv-panel{
+    position:fixed;right:22px;bottom:80px;z-index:100;width:352px;max-height:74vh;overflow:auto;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(16,24,40,.28);
+    padding:18px;display:none;
+  }
+  .rv-panel.show{display:block}
+  .rv-panel h4{margin:0 0 4px;font-size:15px}
+  .rv-panel .hint{font-size:12px;color:var(--text3);line-height:1.7;margin:0 0 14px}
+  .rv-panel .stat{
+    background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:12.5px;
+    color:var(--text2);line-height:1.9;margin-bottom:14px;
+  }
+  .rv-panel .stat b{color:var(--text)}
+  .rv-grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+  .rv-lb{font-size:11.5px;font-weight:700;color:var(--text3);margin-bottom:5px}
+  .rv-acts{display:flex;flex-direction:column;gap:8px}
+  .rv-act{
+    display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 13px;border-radius:12px;
+    border:1px solid var(--line);background:var(--soft);color:var(--text);font-size:13px;font-weight:600;
+    cursor:pointer;font-family:inherit;
+  }
+  .rv-act:hover{border-color:var(--primary)}
+  .rv-act.primary{background:var(--primary);border-color:transparent;color:#fff}
+  .rv-act.primary:hover{background:var(--primary-d)}
+  .rv-act.danger:hover{border-color:var(--red);color:var(--red)}
+  .rv-toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,12px);background:rgba(17,24,39,.95);color:#fff;
+    padding:11px 18px;border-radius:12px;font-size:13px;z-index:120;opacity:0;transition:.2s;pointer-events:none;max-width:80vw;text-align:center;
+  }
+  .rv-toast.show{opacity:1;transform:translate(-50%,0)}
+  .rv-modal{position:fixed;inset:0;z-index:130;background:rgba(10,14,20,.55);display:none;align-items:center;justify-content:center;padding:24px}
+  .rv-modal.show{display:flex}
+  .rv-modal .box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:560px}
+  .rv-modal textarea{width:100%;height:240px;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text)}
+  @media print{body{background:#fff;padding:0}.card,.scene,.phase{box-shadow:none;break-inside:avoid}.rv-bar,.rv-panel,.rv-cbtn,.rv-dec{display:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>排班助手 · 产品方案与开发计划</h1>
+  <p class="meta">
+    规划版本：<b>v2.2 方案（已对齐技术栈规范）</b>（对应 App 版本 v1.3 → v3.0）· 制定 2026-09-11 · 评审 leon 2026-09-11<br>
+    依据：项目完成度评估（加权 67%）、40+ 处代码级问题清单、<b>《Android 原生开发技术指导文档》</b>、10 个历史版本与用户反馈<br>
+    状态：<b>待定决策 7</b>——技术栈已按指导文档逐项对齐（第 5 节），只剩"UI 是否迁到 Compose"需要你拍板；其余 6 项决策与 2 条新需求已锁定
+  </p>
+
+  <!-- ============ 1. 定位 ============ -->
+  <h2><span class="idx">1</span>产品定位</h2>
+  <div class="card">
+    <div class="hero">
+      <div class="lead">
+        <p class="big">从「排班日历 + 独立闹钟」升级为「倒班作息助手」：<br>你负责排班，剩下的提醒、统计、作息建议交给 App。</p>
+        <p>
+          现在的 App 把两件本该连在一起的事做成了两个平行功能：日历记录你哪天上班，闹钟按"每周几几点"响。
+          倒班人群的真实痛点是——<b>班表每周都在变，闹钟却得跟着手动改一遍；改错了就是迟到或白起</b>。
+          所以 v2 的全部工作围绕一句话展开：<b>提醒自动跟随班次</b>。
+        </p>
+        <div class="tags">
+          <span class="tag">核心闭环：排班 → 提醒 → 统计</span>
+          <span class="tag">首要指标：排完班零手动设闹钟</span>
+          <span class="tag">目标人群：医护 / 工厂 / 安保 / 客服 / 交通运输</span>
+        </div>
+      </div>
+      <div class="side">
+        <div class="kv"><span>当前完成度</span><b>67%</b></div>
+        <div class="kv"><span>v2 目标完成度</span><b>92%</b></div>
+        <div class="kv"><span>规划周期</span><b>24 周 / 8 个阶段</b></div>
+        <div class="kv"><span>版本节奏</span><b>v1.3 → v2.0 → v2.1 → v3.0</b></div>
+        <div class="kv"><span>最高优先级</span><b>提醒闭环</b></div>
+        <div class="kv"><span>最大风险</span><b>技术栈升级 + UI 迁移</b></div>
+        <div class="kv"><span>技术栈依据</span><b>指导文档（2026 版）</b></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin:22px 0 12px">三个核心场景</h3>
+  <div class="grid g3">
+    <div class="scene">
+      <div class="n">场景 A · 排班</div>
+      <h3>把班表录进去</h3>
+      <p>月末拿到排班表，要么一天天点，要么有规律可循直接批量生成；换班时单独改某一天。</p>
+      <div class="quote">"我们科是白白夜夜休休，一个月 30 天，手点 30 次太蠢了。"</div>
+    </div>
+    <div class="scene">
+      <div class="n">场景 B · 提醒</div>
+      <h3>到点别让我迟到</h3>
+      <p>排完班不用再管闹钟：早班提前 1 小时叫醒，夜班提前 90 分钟并提醒带工牌，休息日一律不响。</p>
+      <div class="quote">"上周换成夜班忘了改闹钟，六点半被叫起来一次。"</div>
+    </div>
+    <div class="scene">
+      <div class="n">场景 C · 复盘</div>
+      <h3>这个月我上了多少小时</h3>
+      <p>月度工时、连续夜班天数、最短休息间隔，最好能导出成一张表拿去和主管对账。</p>
+      <div class="quote">"连上四个夜班的时候，我是真想知道自己这个月超没超标。"</div>
+    </div>
+  </div>
+
+  <!-- ============ 2. 差距 ============ -->
+  <h2><span class="idx">2</span>现状 → 目标：差距清单</h2>
+  <div class="card">
+    <table class="t">
+      <thead><tr><th style="width:17%">模块</th><th style="width:9%" class="c">现在</th><th style="width:9%" class="c">v2 目标</th><th>要补的东西</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>提醒联动</b></td><td class="c">15%</td><td class="c"><span class="pill p0">95%</span></td>
+          <td>提醒规则绑定班次类型（而非星期）；启动已写好的通知服务；修复删除闹钟取消失效；提前提醒时间真正生效；开机/时区/Doze 场景保活</td>
+        </tr>
+        <tr>
+          <td><b>日历与排班</b></td><td class="c">85%</td><td class="c"><span class="pill p0">95%</span></td>
+          <td>一天多条班次（白班+夜班连上）；跨天班次归属日；换班/调班的单日覆盖；周视图</td>
+        </tr>
+        <tr>
+          <td><b>自动排班</b></td><td class="c">55%</td><td class="c"><span class="pill p1">90%</span></td>
+          <td>周期轮班模板（白白夜夜休休、做二休二）；起始日锚点；例外日期；节假日跳过；规则预览与撤销</td>
+        </tr>
+        <tr>
+          <td><b>统计</b></td><td class="c">65%</td><td class="c"><span class="pill p1">90%</span></td>
+          <td>班次明细列表；导出 CSV/Excel/PDF；工时口径可配置（扣除休息、加班判定）；连续夜班与强度分析</td>
+        </tr>
+        <tr>
+          <td><b>闹钟体验</b></td><td class="c">70%</td><td class="c"><span class="pill p1">90%</span></td>
+          <td>全屏响铃界面、贪睡执行、滑动关闭；渐进音量；按班次自定义铃声</td>
+        </tr>
+        <tr>
+          <td><b>我的与数据</b></td><td class="c">85%</td><td class="c"><span class="pill p2">92%</span></td>
+          <td>备份改为手动触发（去掉启动自动弹恢复）；本地为真源 + WebDAV 云盘与 NAS 同步；本地数据加密</td>
+        </tr>
+        <tr>
+          <td><b>工程与架构</b></td><td class="c">75%</td><td class="c"><span class="pill p0">90%</span></td>
+          <td>Java → Kotlin 全量迁移；接入 Hilt / Room 3.0 / Flow；升级到 AGP 9 + Gradle 9 + Java 21 + compileSdk 37；UI 迁移 Compose（决策 7）；合并构建脚本；移除仓库内密钥；补齐测试；权限收紧；改出 AAB</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 3. 产品方案 ============ -->
+  <h2><span class="idx">3</span>产品方案（逐模块）</h2>
+  <div class="card">
+
+    <div class="plan">
+      <div class="hd"><span class="pill p0">P0</span><h3>提醒系统：从"按星期"改成"按班次"</h3></div>
+      <div class="nowvs">
+        <div>
+          <div class="lb">现在</div>
+          <ul>
+            <li>闹钟只有时间和星期几，和班次毫无关系</li>
+            <li>班次提醒服务写了但从没启动过</li>
+            <li>设置里的"提前提醒"存了但没人用</li>
+          </ul>
+        </div>
+        <div>
+          <div class="lb">v2</div>
+          <ul>
+            <li>提醒规则挂在<b>班次类型</b>上：早班提前 60 分钟、夜班提前 90 分钟</li>
+            <li>规则可叠加"出门提醒"（第二时间点）与自定义铃声</li>
+            <li>没排班的日子自动不响，临时换班提醒跟着变</li>
+          </ul>
+        </div>
+      </div>
+      <div class="design">
+        <b>关键设计：</b>提醒不再逐条创建，而是"规则 + 班表"在本地实时算出未来 7 天的触发点，写进系统闹钟；
+        班表或规则一变，重新计算并整体重排。用户心智从"管理 20 个闹钟"变成"管 3 条规则"。
+      </div>
+    </div>
+
+    <div class="plan">
+      <div class="hd"><span class="pill p0">P0</span><h3>排班模型：一天可以有多条班次</h3></div>
+      <div class="nowvs">
+        <div>
+          <div class="lb">现在</div>
+          <ul>
+            <li>一天一条，同日再排直接覆盖</li>
+            <li>跨天夜班落在起始日，统计口径容易歧义</li>
+            <li>"第二班次"按钮是个空壳</li>
+          </ul>
+        </div>
+        <div>
+          <div class="lb">v2</div>
+          <ul>
+            <li>一天可挂多条班次，日历上用多色条/分栏展示</li>
+            <li>跨天班次可配置归属（算起始日 / 算工时占比拆分）</li>
+            <li>改班次变为"覆盖这一天"，并可撤销</li>
+          </ul>
+        </div>
+      </div>
+      <div class="design">
+        <b>关键设计：</b>老数据必须无损升级——迁移脚本把"一天一条"平移为"一天一条"，并保留原始 id 与备注；
+        迁移前后自动做一次本地备份，失败可回滚（沿用现有备份模块的能力）。
+      </div>
+    </div>
+
+    <div class="plan">
+      <div class="hd"><span class="pill p1">P1</span><h3>轮班模板：让真实班制一键铺满整月</h3></div>
+      <div class="nowvs">
+        <div>
+          <div class="lb">现在</div>
+          <ul><li>只有"周一到周日各选一个类型"的周循环</li><li>没有例外日期、没有节假日</li></ul>
+        </div>
+        <div>
+          <div class="lb">v2</div>
+          <ul>
+            <li>周期序列 + 起始日锚点：白白夜夜休休 / 做二休二 / 三班两运转</li>
+            <li>例外日期（某天临时改成休息）、节假日自动跳过</li>
+            <li>生成区间放宽到 3 个月（leon 新需求 ②），生成前预览整月、支持撤销</li>
+          </ul>
+        </div>
+      </div>
+      <div class="design"><b>关键设计：</b>模板只描述"第 N 天是什么班"，与具体日期解耦，因此可以随时换锚点重排；内置 5 种常见班制预设，用户也能自定义序列。</div>
+    </div>
+
+    <div class="plan">
+      <div class="hd"><span class="pill p1">P1</span><h3>节假日与调休日历（leon 新需求 ①）</h3></div>
+      <div class="nowvs">
+        <div>
+          <div class="lb">现在</div>
+          <ul>
+            <li>日历上没有任何节假日信息，值班当天是不是假期要另外去查</li>
+            <li>自动排班不会跳过节假日</li>
+          </ul>
+        </div>
+        <div>
+          <div class="lb">v2</div>
+          <ul>
+            <li>日历格子标出法定节假日与调休上班日，并显示名称（如"中秋节"）</li>
+            <li>当天详情里直接写"今天值班 · 法定节假日"</li>
+            <li>自动排班可勾选"节假日不排班"；统计单独统计节假日加班天数</li>
+          </ul>
+        </div>
+      </div>
+      <div class="design">
+        <b>关键设计：</b>节假日表内置在 App 内（中国法定节假日一年约 20~30 个日期，体积可忽略），做到完全离线可用；
+        同时预留远程配置入口，遇到国务院临时调整（如额外调休）不必发新版就能更新。数据以国务院办公厅每年发布的通知为准。
+      </div>
+    </div>
+
+    <div class="plan">
+      <div class="hd"><span class="pill p1">P1</span><h3>统计：从"看得到"到"带得走"</h3></div>
+      <div class="nowvs">
+        <div>
+          <div class="lb">现在</div>
+          <ul><li>饼图 + 工时柱状图 + 时间筛选，完成度不错</li><li>没有明细列表，不能导出，没有强度分析</li></ul>
+        </div>
+        <div>
+          <div class="lb">v2</div>
+          <ul>
+            <li>班次明细列表（可筛选、可搜索备注）</li>
+            <li>导出 CSV / Excel / PDF 月报</li>
+            <li>连续夜班天数、最短休息间隔、月度对比与超标提醒</li>
+          </ul>
+        </div>
+      </div>
+      <div class="design"><b>关键设计：</b>工时口径做成可配置项（是否扣除休息、加班从第几小时算、跨天怎么算），因为不同行业口径不同，写死一定被吐槽。</div>
+    </div>
+
+    <div class="plan">
+      <div class="hd"><span class="pill p2">P2</span><h3>闹钟体验与无障碍</h3></div>
+      <div class="design">全屏响铃界面（当前只有通知）、贪睡真正生效、滑动关闭、渐进音量、按班次类型指定铃声；日历支持周视图与大字号模式。</div>
+    </div>
+
+    <div class="plan">
+      <div class="hd"><span class="pill p2">P2</span><h3>同步与多设备（评审定为必做）</h3></div>
+      <div class="nowvs">
+        <div>
+          <div class="lb">你提的要求</div>
+          <ul>
+            <li>本地必须有数据</li>
+            <li>云盘里也要同步一份</li>
+            <li>还要能同步到自己的 NAS</li>
+          </ul>
+        </div>
+        <div>
+          <div class="lb">v2 落地方式</div>
+          <ul>
+            <li>本地数据库始终是<b>真源</b>，离线完全可用，云端只做副本</li>
+            <li>统一走 <b>WebDAV 一个协议</b>，一套实现同时覆盖坚果云 / Nextcloud / 群晖、威联通等 NAS</li>
+            <li>可配置多个同步目标，手动或定时同步，冲突时保留副本、不静默覆盖</li>
+          </ul>
+        </div>
+      </div>
+      <div class="design">
+        <b>关键设计：</b>不做账号体系，用户自己填 WebDAV 地址与授权码，App 不接触第三方账号密码，NAS 场景可以直连；
+        同步按"整库快照 + 变更时间戳"合并，冲突保留两份并提示。若你后面还想接自建后端，也在这个抽象层上加一个实现即可。
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ 4. 数据模型 ============ -->
+  <h2><span class="idx">4</span>数据模型调整</h2>
+  <div class="card">
+    <div class="diagram">
+<pre>  <b>班次类型</b> ShiftType             <b>轮班模板</b> RotationPattern
+  名称 / 颜色 / 默认起止时间            周期序列 [白,白,夜,夜,休,休]
+  默认工时 / 是否计工时                 起始锚点日期
+        │                                    │ 按周期铺排
+        │ 被引用                              ▼
+        ▼                          ┌─────────────────────┐
+  <b>班次</b> ShiftSlot  ◀───────────────│  一键生成 / 手动添加  │
+  日期 + 类型 + 起止时间 + 备注          └─────────────────────┘
+  同日可多条 · 跨天归属可配置
+        │                                    ▲
+        │ 被引用                              │ 例外覆盖
+        ▼                             <b>例外日</b> ExceptionDay
+  <b>提醒规则</b> ReminderRule                某天改成休息/换班
+  绑定班次类型 · 提前 N 分钟
+  可叠加第二提醒点 · 铃声/震动
+        │
+        │ 计算结果（未来 7 天）
+        ▼
+  <b>系统闹钟 / 通知</b>  ← 班表或规则一变就整体重排</pre>
+    </div>
+    <p class="tiny" style="margin-top:12px">
+      现有 6 张表全部保留，新增 <b>轮班模板</b> 与 <b>提醒规则</b> 两张表，<b>班次</b>表从"一天一条"放开为"一天多条"，
+      数据库版本从 104 升到 110+，配套 6 条迁移脚本（含一次本地备份兜底）。
+    </p>
+  </div>
+
+  <!-- ============ 5. 技术方案 ============ -->
+  <h2><span class="idx">5</span>技术方案（已对齐指导文档）</h2>
+
+  <div class="card" style="border-left:4px solid var(--primary);margin-bottom:14px">
+    <h3 style="margin:0 0 10px">技术栈差距对照</h3>
+    <table class="t">
+      <thead><tr>
+        <th style="width:13%">维度</th><th style="width:24%">指导文档要求</th>
+        <th style="width:27%">现有项目</th><th>处理方式</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><b>语言</b></td><td>Kotlin 2.3+ / K2 编译器</td><td>Java 17，80 个文件</td><td>P0.5 全量迁移（决策 2）</td></tr>
+        <tr><td><b>UI 框架</b></td><td>Jetpack Compose 1.12 + Material 3</td><td>XML 布局 + Fragment + ViewBinding：33 个布局、20 个 Fragment、8 个 Adapter</td><td><b>待决策 7</b>：全量重写 / 渐进迁移 / 暂不迁移</td></tr>
+        <tr><td><b>架构</b></td><td>MVVM + 三层（UI → Domain → Data）</td><td>MVVM + Repository，无独立 Domain 层</td><td>P0 抽出 domain 层：排班引擎、工时计算、提醒计算</td></tr>
+        <tr><td><b>依赖注入</b></td><td>Hilt 1.4.0</td><td>各处手工 <code>new Repository(application)</code></td><td>P0.5 接入 Hilt：<code>@HiltAndroidApp</code> / <code>@HiltViewModel</code> / <code>@Inject constructor</code></td></tr>
+        <tr><td><b>数据库</b></td><td>Room 3.0（<code>androidx.room3</code>）</td><td>Room 2.6.1（<code>androidx.room</code>）</td><td>P0.5 升级：包名与驱动 API 变更，现有 13 条迁移按新 API 重写并逐条验证</td></tr>
+        <tr><td><b>异步</b></td><td>Coroutines + Flow，StateFlow 管状态、SharedFlow 管一次性事件</td><td>LiveData + ExecutorService + 手工线程</td><td>P0.5 全面替换；不再新增回调式异步</td></tr>
+        <tr><td><b>构建工具链</b></td><td>AGP 9.2+ / Gradle 9.x / Java 21 / compileSdk 37</td><td>AGP 8.2 / Gradle 8.9 / Java 17 / compileSdk 34</td><td>P0 先统一构建脚本，P0.5 升级到 AGP 9 + Java 21 + compileSdk 37</td></tr>
+        <tr><td><b>依赖版本</b></td><td>全部走 <code>libs.versions.toml</code>，Compose 走 BOM，禁止逐个指定版本</td><td>Catalog 与 <code>build.gradle</code> 里版本并存且互相矛盾</td><td>P0 清理为唯一来源</td></tr>
+        <tr><td><b>编译优化</b></td><td>R8 全模式</td><td>已开启 minify + shrinkResources</td><td>保持，并按 R8 分析器清理多余 keep 规则</td></tr>
+        <tr><td><b>测试</b></td><td>JUnit + Robolectric（JVM）/ Compose Testing / Espresso</td><td>3 个测试文件，其中 1 个是空文件</td><td>P0 建骨架：domain 与 ViewModel 走 JVM 测试，关键流程走 Compose / Espresso</td></tr>
+        <tr><td><b>发布</b></td><td>AAB + Play App Signing</td><td>CI 产出 APK，签名密钥还提交在仓库里</td><td>P0 移除仓库密钥；P5 改出 AAB 并对齐 Play App Signing</td></tr>
+        <tr><td><b>网络层</b></td><td>Retrofit + OkHttp（纯 Android 项目）</td><td>无网络层</td><td>仅 P6 的 WebDAV 同步需要：用 OkHttp 实现或接 WebDAV 客户端库，不引入 Retrofit（没有 REST 服务端）</td></tr>
+      </tbody>
+    </table>
+    <p class="tiny" style="margin:14px 0 0">
+      12 项里有 11 项可以在 P0.5 一次性对齐；<b>只有 UI 框架这条是真正的重活</b>——33 个 XML 布局 + 20 个 Fragment + 8 个 Adapter 迁到 Compose，
+      量级和"语言替换"完全不是一回事，所以单列为决策 7。
+    </p>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>架构调整（对齐后）</h3>
+      <ul style="margin:0;padding-left:17px;font-size:13px;color:var(--text2)">
+        <li>三层结构：<b>UI（Compose + ViewModel）→ domain（排班 / 工时 / 提醒计算，纯 Kotlin）→ data（Repository + Room3 + 同步）</b></li>
+        <li>Repository 与数据源全部由 <b>Hilt</b> 注入，UI 层只依赖 ViewModel，不直接碰 DAO</li>
+        <li>UI 状态用 <b>StateFlow</b>，一次性事件（提示、跳转）用 <b>SharedFlow</b>，两者不混用</li>
+        <li>存储访问统一在 <code>Dispatchers.IO</code>，计算密集走 <code>Dispatchers.Default</code>；不用 GlobalScope</li>
+        <li>提醒调度：<b>WorkManager（15 分钟周期兜底）+ AlarmManager（精确触发）</b>，开机、时区变更、应用更新后自动重排</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>工程加固（对齐后）</h3>
+      <ul style="margin:0;padding-left:17px;font-size:13px;color:var(--text2)">
+        <li>依赖版本只保留 <code>libs.versions.toml</code> 一份来源；Compose 走 BOM，不逐个写版本号</li>
+        <li>签名密钥移出仓库，改用 <code>keystore.properties</code>（本地）+ CI Secrets</li>
+        <li>字符串统一进 <code>res/values/strings.xml</code>（中英双语），清掉 126 处硬编码中文</li>
+        <li>权限收紧：移除 MANAGE_EXTERNAL_STORAGE，改用应用私有目录 + 系统文件选择器</li>
+        <li>接入 LeakCanary 做内存泄漏检测；代码注释使用中文；每次提交前 <code>./gradlew test</code> 必须通过</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin:22px 0 12px">主要风险与对策</h3>
+  <div class="card">
+    <div class="risk"><div class="l">厂商保活<span class="lvl hi">高</span></div><div class="r">华为/小米/OPPO/VIVO 会杀后台，导致提醒不响。对策：WorkManager 周期补偿 + 首次启动的"提醒守护"引导页（电池白名单、自启动）+ 提醒失败时的可见提示，并在 README 明确说明限制。</div></div>
+    <div class="risk"><div class="l">精确闹钟权限<span class="lvl hi">高</span></div><div class="r">Android 12+ 需要用户授权 SCHEDULE_EXACT_ALARM，Android 14 起默认拒绝。对策：首次设置提醒时引导授权，未授权自动降级为非精确提醒并明确告知。</div></div>
+    <div class="risk"><div class="l">老数据迁移<span class="lvl hi">高</span></div><div class="r">放开"一天多条"是破坏性改动，用户已有数据不能丢。对策：迁移前自动备份、迁移后校验条数与关键字段、失败回滚到临时备份。</div></div>
+    <div class="risk"><div class="l">范围蔓延<span class="lvl mid">中</span></div><div class="r">新需求容易把 v2 拖成大杂烩。对策：本计划按阶段锁定范围，新需求进第 9 节需求池，按"价值/成本/依赖"排序后再决定插到哪一期。</div></div>
+    <div class="risk"><div class="l">单人开发带宽<span class="lvl mid">中</span></div><div class="r">原项目 58 天完成主体，但 v2 的提醒与轮班引擎复杂度更高。对策：每阶段结束都产出可用版本，宁可分批发布也不做"憋大招"式重构。</div></div>
+    <div class="risk"><div class="l">上架合规<span class="lvl lo">低</span></div><div class="r">若要走应用商店，需准备隐私政策、权限说明、数据安全表单。对策：把权限收紧放在第 0 阶段，避免后期返工。</div></div>
+  </div>
+
+  <!-- ============ 6. 计划 ============ -->
+  <h2><span class="idx">6</span>开发计划（24 周 / 8 阶段 · 含 Compose 全量重写）</h2>
+  <div class="card gantt">
+    <div class="row" style="margin-bottom:8px">
+      <div class="lbl"></div>
+      <div class="wk">W1</div><div class="wk">W2</div><div class="wk">W3</div><div class="wk">W4</div><div class="wk">W5</div><div class="wk">W6</div>
+      <div class="wk">W7</div><div class="wk">W8</div><div class="wk">W9</div><div class="wk">W10</div><div class="wk">W11</div><div class="wk">W12</div>
+      <div class="wk">W13</div><div class="wk">W14</div><div class="wk">W15</div><div class="wk">W16</div><div class="wk">W17</div><div class="wk">W18</div>
+      <div class="wk">W19</div><div class="wk">W20</div><div class="wk">W21</div><div class="wk">W22</div><div class="wk">W23</div><div class="wk">W24</div>
+    </div>
+    <div class="row"><div class="lbl">P0 工程加固</div><div class="b p0" style="grid-column:2/3">加固</div></div>
+    <div class="row"><div class="lbl">P0.5 技术栈升级</div><div class="b" style="grid-column:3/12;background:var(--purple)">Kotlin + Compose + Hilt + Room3 + Flow（9 周）</div></div>
+    <div class="row"><div class="lbl">P1 提醒闭环</div><div class="b p1" style="grid-column:12/14">提醒规则 + 节假日</div></div>
+    <div class="row"><div class="lbl">P2 排班模型 v2</div><div class="b p2" style="grid-column:14/16">一天多班次 + 迁移</div></div>
+    <div class="row"><div class="lbl">P3 轮班模板</div><div class="b p3" style="grid-column:16/19">周期模板 + 例外日 + 3 个月</div></div>
+    <div class="row"><div class="lbl">P4 统计升级</div><div class="b p4" style="grid-column:19/21">明细 + 导出 + 分析</div></div>
+    <div class="row"><div class="lbl">P5 体验与稳定</div><div class="b p5" style="grid-column:21/23">响铃 + 更新 + 引导</div></div>
+    <div class="row"><div class="lbl">P6 同步（必做）</div><div class="b p6" style="grid-column:23/26">云盘 / NAS 同步</div></div>
+    <p class="tiny" style="margin:10px 0 0;min-width:860px">
+      按你的决策 7（A · 全量重写 Compose）：P0.5 从 3 周扩到 9 周，总周期 18 → 24 周，P1 之后所有阶段整体顺延 6 周。
+      这是"一次到位"换来的代价——期间不产出新功能，换来的是界面与规范彻底统一、后续不再有迁移债。
+    </p>
+  </div>
+
+  <div style="margin-top:16px">
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--red)">P0</span><h3>工程加固与基线</h3><span class="when">W1 · 1 周</span></div>
+      <p class="goal">先把地基上的坑填掉，后面每一步才不会返工。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>合并构建脚本，统一版本号；签名密钥移出仓库</li>
+            <li>抽取 domain 层骨架 + 单元测试框架</li>
+            <li>权限收紧，移除 MANAGE_EXTERNAL_STORAGE</li>
+            <li>崩溃日志收集接入</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">为什么排第一</h3>
+          <ul>
+            <li>密钥入库属于必须马上处理的项</li>
+            <li>domain 层不抽出来，提醒与轮班逻辑没法测</li>
+            <li>权限越晚改，牵连的代码越多</li>
+          </ul>
+        </div>
+      </div>
+      <div class="acc"><b>验收：</b>仓库里搜不到任何密钥文件；<code>./gradlew test</code> 能跑通并通过 domain 层示例测试；删除 App 后重装，数据与提醒行为与旧版一致。</div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--purple)">P0.5</span><h3>技术栈升级 + Compose 全量重写</h3><span class="when">W2–W10 · 9 周</span></div>
+      <p class="goal">按指导文档把技术基座一次性拉齐，之后所有新功能都写在统一的新栈上。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">五条并行轨道</h3>
+          <ul>
+            <li><b>语言</b>：80 个 Java 文件迁 Kotlin，分 data+domain → ViewModel → UI 三批推进</li>
+            <li><b>依赖注入</b>：接入 Hilt，Application / Repository / ViewModel 全部改为注入，清掉手工 <code>new</code></li>
+            <li><b>数据库</b>：升级 Room 3.0（包名与驱动 API 变更），13 条迁移按新 API 重写并逐条验证</li>
+            <li><b>异步与状态</b>：LiveData → Flow / StateFlow，去掉 ExecutorService 与手工线程</li>
+            <li><b>工具链</b>：AGP 9.2 + Gradle 9.x + Java 21 + compileSdk 37，Version Catalog 单一版本来源</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">UI 迁移随决策 7 伸缩</h3>
+          <ul>
+            <li><b>已选 7-A</b>：33 个布局 + 20 个 Fragment + 8 个 Adapter 在本阶段全部重写为 Compose，新旧界面按模块成批替换，不做长期并存</li>
+            <li>顺序：先主框架（导航 + 主题 + 通用组件）→ 再日历与排班（核心屏）→ 最后设置/关于等次要页面</li>
+            <li>每批替换后立即真机验证，新旧界面在过渡期内通过同一套 ViewModel 共享数据，避免逻辑重复实现</li>
+          </ul>
+        </div>
+      </div>
+      <div class="acc">
+        <b>验收：</b>源码中不再有 <code>.java</code> 文件；数据库读写、备份恢复、闹钟触发、统计口径与升级前逐项一致；
+        <code>./gradlew test</code> 全绿；APK 体积与冷启动时间不劣化。若选 7-A / 7-B，再加一条"新旧界面行为一致"。
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--orange)">P1</span><h3>提醒闭环 + 节假日日历（最高优先级）</h3><span class="when">W11–W12 · 2 周</span></div>
+      <p class="goal">让"排完班不用再设闹钟"这件事第一次真正成立。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>提醒规则表 + 规则管理页（绑定班次类型、提前分钟数、铃声、震动）</li>
+            <li>提醒计算引擎：按未来 7 天班表算出触发点</li>
+            <li>启动现有通知服务，接通"提前提醒"设置项</li>
+            <li>修复删除闹钟取消失效的缺陷</li>
+            <li>开机 / 时区变更 / 应用更新后自动重排</li>
+            <li>节假日与调休日历（新需求 ①）</li>
+            <li>排班区间放宽到 3 个月（新需求 ②）</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">用户可见变化</h3>
+          <ul>
+            <li>闹钟页变成"提醒规则"页，最多管 3~5 条规则</li>
+            <li>排班日历上能看到该日将触发几次提醒</li>
+            <li>临时改班后，提醒自动跟着调整</li>
+          </ul>
+        </div>
+      </div>
+      <div class="acc">
+        <b>验收：</b>设"早班提前 60 分钟"→ 把明天排成早班 → 次日提前 60 分钟收到提醒；
+        把明天改成休息 → 提醒消失；强制停止 App 进程 → 提醒仍然生效；重启手机 → 提醒仍在；
+        未授予精确闹钟权限时给出明确降级提示。
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no">P2</span><h3>排班模型 v2：一天多班次</h3><span class="when">W13–W14 · 2 周</span></div>
+      <p class="goal">解除"一天只能一个班次"的硬限制，同时保证老用户数据一条不丢。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>班次表结构升级（一天多条），数据库迁移 + 迁移前自动备份</li>
+            <li>日历支持多色条展示，点击展开当天班次列表</li>
+            <li>首页"第二班次"按钮落地</li>
+            <li>跨天班次的归属规则可配置</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">验收</h3>
+          <ul>
+            <li>同一天能排早班 + 夜班两条，日历显示两个色条</li>
+            <li>统计里两条分别计数，工时正确累加</li>
+            <li>用旧版本数据升级后，班次条数与备注完全一致</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--purple)">P3</span><h3>轮班模板与批量排班</h3><span class="when">W15–W17 · 3 周</span></div>
+      <p class="goal">把"一个月手点 30 次"变成"选一个班制点一次"。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>轮班模板表 + 模板编辑器（周期序列 + 起始锚点）</li>
+            <li>内置预设：白白夜夜休休 / 做二休二 / 三班两运转 / 四班三运转 / 上二休一</li>
+            <li>一键铺排整月，生成前预览、生成后可撤销</li>
+            <li>例外日期与节假日跳过；一键铺排区间放宽到 3 个月（新需求 ②）</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">验收</h3>
+          <ul>
+            <li>定义 6 天周期 + 起始日 → 一键生成整月，与手工推导一致</li>
+            <li>把其中一天手动改成休息，其余天不受影响</li>
+            <li>勾选"跳过法定节假日"后，节假日不排班</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--teal)">P4</span><h3>统计升级与数据出口</h3><span class="when">W18–W19 · 2 周</span></div>
+      <p class="goal">让用户能把数据拿出去用，也让自己看得懂这个月的作息强度。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>班次明细列表（按日期排序、按类型筛选、搜索备注）</li>
+            <li>导出：CSV / Excel / PDF 月报（含汇总与图表）</li>
+            <li>强度分析：连续工作天数、连续夜班数、最短休息间隔、节假日加班天数</li>
+            <li>工时口径配置项（扣除休息、加班判定、跨天归属）</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">验收</h3>
+          <ul>
+            <li>导出的 CSV 能被 Excel 直接打开，工时与界面一致</li>
+            <li>连续夜班 ≥ 3 天时给出可视化提醒</li>
+            <li>调整工时口径后，总工时随之变化且可解释</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--green)">P5</span><h3>体验、稳定性与发布</h3><span class="when">W20–W21 · 2 周</span></div>
+      <p class="goal">把"能用"打磨成"敢推荐给别人用"。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>全屏响铃界面、贪睡执行、滑动关闭、渐进音量</li>
+            <li>首次启动引导：权限申请、提醒守护设置、班制选择</li>
+            <li>周视图、大字号模式、无障碍标注</li>
+            <li>备份恢复改为手动触发，去掉启动自动弹窗</li>
+            <li>应用内检查更新：版本清单、下载与安装链路、强制/可选更新策略（见第 11 节）</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">发布准备</h3>
+          <ul>
+            <li>版本号与更新日志整理，打 tag 自动出包</li>
+            <li>README 重写为 v2 使用说明与限制说明</li>
+            <li>多机型回归：华为 / 小米 / OPPO / 原生 Android</li>
+            <li>签名密钥归档与备份（覆盖安装的前提，见第 11 节）</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="ph"><span class="no" style="background:var(--gray)">P6</span><h3>同步与多设备：云盘 + NAS（评审决策 4）</h3><span class="when">W22–W24 · 3 周</span></div>
+      <p class="goal">按你的要求：本地数据库始终是真源，同时把数据同步到云盘和你自己的 NAS。</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:13px">交付物</h3>
+          <ul>
+            <li>WebDAV 客户端（一套协议覆盖坚果云 / Nextcloud / 群晖 / 威联通）</li>
+            <li>同步目标管理：可配多个地址，手动同步 + 定时自动同步</li>
+            <li>冲突处理：保留双方副本、按时间戳合并、不静默覆盖</li>
+            <li>同步状态与日志：上次同步时间、成功/失败原因一目了然</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:13px">验收</h3>
+          <ul>
+            <li>用坚果云与你的 NAS 各实测一次，双向都能同步</li>
+            <li>断网期间改动 → 恢复网络后合并且不丢数据</li>
+            <li>两台设备互相看得到对方的新增与修改</li>
+            <li>关闭同步后，App 行为与纯本地版本完全一致</li>
+          </ul>
+        </div>
+      </div>
+      <div class="acc"><b>说明：</b>不引入账号体系，也不上传任何账号密码；WebDAV 地址与授权信息只保存在本机（可选加密存储）。</div>
+    </div>
+
+  </div>
+
+  <!-- ============ 7. 优先级 ============ -->
+  <h2><span class="idx">7</span>优先级矩阵与版本节奏</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>价值 / 成本矩阵</h3>
+      <table class="t">
+        <thead><tr><th>必做（高价值低成本）</th><th>量力（高价值高成本）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>班次关联提醒 · 启动通知服务 · 修复取消闹钟 · 节假日日历 · 备份弹窗改手动 · 构建与密钥清理</td>
+            <td>Kotlin 全量迁移 + UI 迁 Compose · 轮班模板引擎 · 一天多班次 · WebDAV 同步（云盘 + NAS）· 导出 PDF 月报 · 应用商店合规</td>
+          </tr>
+        </tbody>
+        <thead><tr><th>顺手做（低价值低成本）</th><th>先不做（低价值高成本）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>主题细化 · 图例优化 · FAQ 补充 · 日志导出完善</td>
+            <td>社交分享 · 团队排班协作 · 多语言扩展 · 自建后端账号体系</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>版本节奏</h3>
+      <table class="t">
+        <thead><tr><th style="width:22%">版本</th><th style="width:20%">对应阶段</th><th>主题</th></tr></thead>
+        <tbody>
+          <tr><td><b>v1.3</b></td><td>P0 + P0.5 + P1</td><td>工程基座（Kotlin + Hilt + Room 3 + Flow）+ 提醒闭环 + 节假日日历</td></tr>
+          <tr><td><b>v2.0</b></td><td>P2 + P3</td><td>排班引擎重做：一天多班次 + 轮班模板 + 节假日规则</td></tr>
+          <tr><td><b>v2.1</b></td><td>P4</td><td>统计明细、导出与强度分析</td></tr>
+          <tr><td><b>v2.2</b></td><td>P5</td><td>体验打磨、全屏响铃、多机型回归</td></tr>
+          <tr><td><b>v3.0</b></td><td>P6</td><td>云盘 / NAS 多设备同步</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny" style="margin-top:12px">每个版本都独立可用、可发布；v1.3 因含 Kotlin 迁移，完成度预期从 67% 提升到约 80%，但发布时间比原计划晚约 3 周。</p>
+    </div>
+  </div>
+
+  <!-- ============ 8. 决策点 ============ -->
+  <h2><span class="idx">8</span>需要你拍板的 8 件事（全部已评审）</h2>
+  <div class="card" style="border-left:4px solid var(--green);margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="pill" style="background:var(--green)">已评审</span>
+      <b style="font-size:14.5px">leon · 2026-09-11</b>
+      <span class="tiny" style="margin-left:auto">8 项已全部选择 · 其中 3 项与我的建议不同（②④⑦）</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;font-size:12.5px;color:var(--text2)">
+      <div>① 平台路线 · <b>A 原生</b></div>
+      <div>② 语言 · <b>C 全量 Kotlin</b> ⚠️</div>
+      <div>③ 目标 · <b>A 可上架标准</b></div>
+      <div>④ 云同步 · <b>本地 + 云盘 + NAS</b> ⚠️</div>
+      <div>⑤ 提醒策略 · <b>A 精确 + 兜底</b></div>
+      <div>⑥ 班表导入 · <b>C 不做</b></div>
+      <div>⑦ UI 框架 · <b>A 全量重写 Compose</b> ⚠️</div>
+      <div>⑧ 更新分发 · <b>A 自建应用内更新</b></div>
+    </div>
+    <p class="tiny" style="margin:12px 0 0">
+      ⚠️ 三项偏离我的建议（②全量 Kotlin、④做云同步、⑦全量重写 Compose），代价与对策分别写在阶段 P0.5 与 P6 里。
+      计划已按这 8 项锁定：<b>总周期 24 周</b>，详见第 6 节甘特图。选项仍可修改，改完告诉我，我重新排期。
+    </p>
+  </div>
+  <div class="card">
+    <div class="dec">
+      <div class="no">1</div>
+      <div>
+        <div class="h">平台路线：继续 Android 原生，还是重做成网页版？</div>
+        <div class="d">现在的 HTML 原型很适合当设计基准，但它替代不了一个真正的 App——提醒必须在应用被杀、手机重启后照样响，网页做不到这一点（PWA 的后台唤醒在 iOS/Android 上都不可靠）。</div>
+        <div class="rec">建议：以 Android 原生为主线（保留提醒这个核心能力），HTML 原型作为交互与视觉的参考稿；若你更想做 Web，本计划的功能阶段可以原样复用，只是 P1 的提醒要换成浏览器通知 + 日历订阅文件（.ics），能力会打折。</div>
+      </div>
+    </div>
+    <div class="dec">
+      <div class="no">2</div>
+      <div>
+        <div class="h">语言：继续用 Java，还是转到 Kotlin？</div>
+        <div class="d">现有 80 个 Java 文件全量重写代价太大，但新功能（提醒引擎、轮班引擎）用 Kotlin 写会短很多，也更适合写测试。</div>
+        <div class="rec">建议：新代码 Kotlin，旧代码按"改到哪重写到哪"逐步替换，不做一次性迁移。</div>
+      </div>
+    </div>
+    <div class="dec">
+      <div class="no">3</div>
+      <div>
+        <div class="h">目标：自用工具，还是准备上架？</div>
+        <div class="d">上架意味着要准备隐私政策、数据安全表单、把权限收干净，还要保证多机型体验；自用则可以省掉一大半合规工作。</div>
+        <div class="rec">建议：先按"可以上架"的标准做工程加固（反正迟早要做），但发布节奏按自用工具走，等 v2.0 稳定后再考虑上架。</div>
+      </div>
+    </div>
+    <div class="dec">
+      <div class="no">4</div>
+      <div>
+        <div class="h">要不要做云同步 / 多设备？</div>
+        <div class="d">做同步就要有账号体系或第三方存储授权，会带来成本、隐私承诺和大量边界情况（冲突合并、离线改动）。</div>
+        <div class="rec">建议：v2 阶段不做，先用"导出/导入备份文件 + 可选 WebDAV"兜底；等有人真的抱怨换手机丢数据，再上同步。</div>
+      </div>
+    </div>
+    <div class="dec">
+      <div class="no">5</div>
+      <div>
+        <div class="h">提醒的"准"和"省电"，你更在意哪个？</div>
+        <div class="d">精确闹钟最准，但国产系统仍可能清理后台；用 WorkManager 周期补偿能兜底，但会多耗一点电，且极端情况下可能晚几分钟。</div>
+        <div class="rec">建议：双管齐下——精确闹钟为主，WorkManager 每 15 分钟补偿检查为兜底，并在首次引导里教用户加电池白名单。</div>
+      </div>
+    </div>
+    <div class="dec">
+      <div class="no">6</div>
+      <div>
+        <div class="h">要不要做"拍照/截图导入班表"？</div>
+        <div class="d">排班表通常发在微信群或钉钉里，用户不想手输。但 OCR 识别排班表准确率不稳定，做不好反而更累。</div>
+        <div class="rec">建议：先做"粘贴文本 / 导入 Excel"这类确定性高的方式；OCR 放到 v3 之后再评估。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 9. 需求池 ============ -->
+  <h2><span class="idx">9</span>新需求接入区（直接在表里填）</h2>
+  <div class="card">
+    <p style="margin:0 0 14px;font-size:13.5px;color:var(--text2)">
+      这张表现在<b>可以直接编辑</b>：写下你的需求，能填的评估项就填，填不了就留"待定"。
+      右下角「方案评审台」可以随时把内容复制成文本发给我、或导出成文件；也可以直接跟我说一声，我会从浏览器里读走你填的内容，再逐条评估并插进对应阶段。
+    </p>
+    <table class="t">
+      <thead><tr>
+        <th style="width:5%">#</th><th style="width:30%">需求（含备注）</th><th style="width:9%">价值</th>
+        <th style="width:9%">成本</th><th style="width:11%">依赖</th><th style="width:11%">建议阶段</th>
+        <th style="width:10%">状态</th><th style="width:6%"></th>
+      </tr></thead>
+      <tbody id="reqBody"></tbody>
+    </table>
+    <button class="rv-add" id="addReq">＋ 添加一条需求</button>
+    <div class="slot" style="margin-top:16px">
+      <b>评估口径</b>：价值 = 对"排班→提醒→复盘"闭环的贡献；成本 = 开发 + 测试 + 长期维护；
+      依赖 = 是否要先做完 P1/P2 才能做；<b>能插进当前阶段的需求会插，插不进的会给出理由和替代方案</b>。
+    </div>
+  </div>
+
+  <!-- ============ 10. 评审结论 ============ -->
+  <h2><span class="idx">10</span>本轮评审结论与计划调整</h2>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px">评审记录</h3>
+    <table class="t">
+      <thead><tr><th style="width:22%">决策点</th><th style="width:32%">你的选择</th><th>对计划的影响</th></tr></thead>
+      <tbody>
+        <tr><td><b>1 平台路线</b></td><td>A · 继续 Android 原生</td><td>与建议一致；HTML 原型保留为设计与交互参考稿</td></tr>
+        <tr><td><b>2 语言</b></td><td>C · 一次性全量迁到 Kotlin</td><td><b>新增 P0.5 阶段（3 周）</b>，总周期 +3 周；必须先补测试再迁移</td></tr>
+        <tr><td><b>3 目标</b></td><td>A · 按可上架标准加固，发布按自用节奏</td><td>P0 保留权限收紧与合规准备</td></tr>
+        <tr><td><b>4 云同步</b></td><td>D · 自定义：本地留数据 + 云盘同步 + 留 NAS 同步</td><td><b>P6 由"可选"改为必做</b>：统一走 WebDAV，一套协议同时覆盖云盘与自建 NAS，不做账号体系，总周期再 +3 周</td></tr>
+        <tr><td><b>5 提醒策略</b></td><td>A · 精确闹钟 + WorkManager 兜底</td><td>与建议一致，P1 按此实现</td></tr>
+        <tr><td><b>6 班表导入</b></td><td>C · 都不做，保持手动排班</td><td>相关条目从路线图移除；轮班模板成为批量排班的唯一入口</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 6px">新需求评估（2 条）</h3>
+    <table class="t">
+      <thead><tr>
+        <th style="width:24%">需求</th><th style="width:7%">价值</th><th style="width:9%">成本</th>
+        <th style="width:14%">依赖</th><th style="width:12%">建议阶段</th><th>落地方式</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><b>① 日历显示国家节假日</b><br><span class="tiny">方便查看值班当天是不是假期</span></td>
+          <td><span class="pill p1">高</span></td>
+          <td><span class="pill p2">小</span></td>
+          <td>无，可独立开发</td>
+          <td>P1（展示）<br>P3（联动）</td>
+          <td>内置节假日表（离线可用）+ 预留远程更新；日历格子标注法定节假日与调休上班日；P3 供"节假日不排班"使用；P4 统计里单独算节假日加班天数。</td>
+        </tr>
+        <tr>
+          <td><b>② 一键排班到 3 个月</b><br><span class="tiny">排班区间放宽到 3 个月</span></td>
+          <td><span class="pill p1">高</span></td>
+          <td><span class="pill p2">小～中</span></td>
+          <td>真正好用依赖 P3 的轮班模板</td>
+          <td>P1（区间）<br>P3（引擎）</td>
+          <td>P1 先放宽区间上限、把预览改成月度概览；P3 引入周期模板后，才能"选一次班制铺满 3 个月"，也才真正省事。</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="tiny" style="margin:14px 0 0">
+      两条都评为我方"高价值"，已分别并入 P1 与 P3，不单列新阶段——所以 18 周的排期里已经包含它们。
+    </p>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 10px">相比评审前，计划改了这 5 处</h3>
+    <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text2);line-height:2">
+      <li>总周期 12 周 → <b>24 周</b>（新增 P0.5 技术栈升级与 Compose 全量重写 9 周，P6 云盘/NAS 同步 3 周）</li>
+      <li>新增 <b>P0.5 Kotlin 全量迁移</b>阶段，v1.3 发布时间顺延约 3 周，迁移期间不叠加新功能</li>
+      <li><b>P6 同步由可选变必做</b>：统一 WebDAV，同时覆盖云盘与自建 NAS，不做账号体系</li>
+      <li>P1 增加<b>节假日日历</b>与<b>3 个月排班区间</b>；P3 增加节假日跳过；P4 增加节假日加班统计</li>
+      <li>移除"拍照 / Excel 导入班表"相关规划（评审决定不做），轮班模板成为批量排班的唯一入口</li>
+      <li>依据技术指导文档，技术方案整体升级为 <b>Kotlin + Compose + Hilt + Room 3 + Flow + AGP 9</b>；UI 迁移力度列入决策 7（第 5 节有 12 项逐条对照）</li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top:14px;border-left:4px solid var(--red)">
+    <h3 style="margin:0 0 6px">✅ 决策 7（已选 A）：UI 全量迁移到 Jetpack Compose</h3>
+    <p class="muted" style="margin:0 0 12px;font-size:13px">
+      指导文档要求 UI 使用 Compose 1.12 + Material 3；现有项目是 33 个 XML 布局 + 20 个 Fragment + ViewBinding。
+      这是 12 项技术差距里唯一的重活，量级与"语言替换"完全不是一回事。
+    </p>
+    <div class="dec" style="border-bottom:0;padding:14px 0 0">
+      <div class="no">7</div>
+      <div>
+        <div class="h">请选择 UI 迁移力度</div>
+        <div class="d">已按 <b>A · 一次性全量重写</b> 排期：P0.5 从 3 周扩到 9 周，P1 之后整体顺延 6 周。</div>
+      </div>
+    </div>
+    <p class="tiny" style="margin:14px 0 0">
+      我建议 <b>B</b>：地基不管选哪条都要换，而 P2 的"一天多班次"和 P3 的轮班模板本来就要重画日历与排班界面——
+      这些核心屏直接写成 Compose，等于顺手完成了最关键的那部分迁移，又不用让项目停摆。
+    </p>
+  </div>
+
+  <!-- ============ 11. 更新与分发 ============ -->
+  <h2><span class="idx">11</span>更新与分发机制（"总不能让大家重新下载"）</h2>
+
+  <div class="card" style="border-left:4px solid var(--primary);margin-bottom:14px">
+    <p class="muted" style="margin:0 0 14px;font-size:13.5px">
+      先给结论：<b>正规做法是"应用内检查更新"</b>——App 启动时向一个静态地址问一句"有没有新版本"，
+      有就弹窗，用户点一下，App 自己下载 APK 并拉起系统安装器。用户不需要去任何地方找安装包，也不用卸载重装，
+      而且<b>覆盖安装会保留全部数据</b>。应用商店只是这条链路的一种托管方式，不是唯一解。
+    </p>
+    <table class="t">
+      <thead><tr>
+        <th style="width:19%">方式</th><th style="width:22%">用户要做什么</th>
+        <th style="width:21%">适用场景</th><th>成本与限制</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><b>① 应用内检查更新</b><br><span class="tiny">自建 · 本方案主通道</span></td>
+          <td>点一下弹窗里的"立即更新"</td>
+          <td>官网 / 直接分发、内测、小范围使用</td>
+          <td>成本极低：一个静态 JSON + 一个 APK 托管地址（GitHub Releases、对象存储、自己的 NAS 都行）</td>
+        </tr>
+        <tr>
+          <td><b>② 应用商店自动更新</b></td>
+          <td>什么都不用做（后台静默更新）</td>
+          <td>面向大众公开发布</td>
+          <td>Google Play 国内不可用；国内要逐家提交（华为 / 小米 / OPPO / vivo / 应用宝），每家都要资质与合规材料，审核周期长</td>
+        </tr>
+        <tr>
+          <td><b>③ 内测分发平台</b><br><span class="tiny">蒲公英 / Firebase App Distribution</span></td>
+          <td>点链接装一次</td>
+          <td>十来个测试用户</td>
+          <td>接入最快，但依赖第三方平台，且每次更新仍要用户点链接</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="tiny" style="margin:14px 0 0">
+      注意两点：<b>AAB 只能给 Google Play 用</b>，自建更新必须发 APK（同一次构建可以同时产出两种）；
+      这个 App 的 APK 只有 3.1 MB，<b>完全不需要做增量（差分）更新</b>——那是给几十上百 MB 的大包省流量用的。
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h3 style="margin:0 0 10px">应用内更新要做的 6 件事</h3>
+    <table class="t">
+      <tbody>
+        <tr><td style="width:20%"><b>版本清单</b></td><td>一个静态 JSON：versionCode / versionName / apkUrl / sha256 / 更新说明 / 是否强制 / 最低支持版本。放在 GitHub Releases 或任意静态托管上。</td></tr>
+        <tr><td><b>检查时机</b></td><td>启动时查一次（限流，比如 24 小时最多一次）+ 设置页手动"检查更新"。</td></tr>
+        <tr><td><b>下载</b></td><td>用 DownloadManager 或 OkHttp 下到应用私有目录，带进度；下完校验 SHA-256，防止安装包被替换。</td></tr>
+        <tr><td><b>安装</b></td><td>通过 FileProvider 把 APK 交给系统安装器；Android 8+ 需要"安装未知应用"权限，首次要引导用户去设置里开启。</td></tr>
+        <tr><td><b>签名校验</b></td><td>比对下载到的 APK 签名与当前已安装包的签名，不一致就拒绝安装并提示——既防篡改，也能提前发现"签名换了"这类致命问题。</td></tr>
+        <tr><td><b>更新策略</b></td><td>默认"可选更新"（能跳过）；只有数据格式不兼容时才用"强制更新"，并写清原因。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-bottom:14px;border-left:4px solid var(--red)">
+    <h3 style="margin:0 0 8px">⚠️ 比更新本身更要紧的是签名</h3>
+    <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text2);line-height:2">
+      <li><b>覆盖安装的唯一前提是签名一致。</b>签名换了，系统会直接拒绝安装，用户必须"卸载再装"——而卸载会清空 Room 数据库，等于班表全丢。</li>
+      <li>所以签名密钥必须<b>永久保管 + 多处备份</b>（密钥文件与口令分开存放）。这件事放在 P0，不能等要发版时再想。</li>
+      <li>现状提醒：本项目的密钥目前<b>提交在仓库里</b>（P0 要移出仓库），但移出 ≠ 删除——它仍是今后所有更新的唯一凭证。</li>
+      <li>若将来上架 Google Play：建议把<b>现有这把密钥注册为"应用签名密钥"</b>（Play App Signing）。这样商店分发的版本与自建更新的版本签名一致，两条通道可互换；否则从自建通道转商店通道时，用户必须卸载重装。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px">对计划的影响</h3>
+    <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text2);line-height:2">
+      <li><b>P0 增加</b>：签名密钥归档与备份流程（含口令保管），CI 改为从 Secrets 取用</li>
+      <li><b>P5 增加</b>：版本清单托管 + 应用内更新界面 + 下载安装链路 + 强制/可选更新策略（约 2~3 天）</li>
+      <li><b>P6 可选复用</b>：更新包也可以放自己的 NAS（复用 WebDAV 通道），但不建议作为默认更新源——普通用户配置成本太高，默认走公共静态地址更稳</li>
+      <li><b>与 P2 的联动</b>：数据库升级必须配好迁移，更新后数据不能丢——这正是 P2 坚持"迁移前自动备份"的原因</li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top:14px;border-left:4px solid var(--red)">
+    <h3 style="margin:0 0 6px">✅ 决策 8（已选 A）：自建应用内检查更新</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">
+      已按 <b>A · 自建应用内更新</b> 排期：版本清单 + APK 放公共静态地址，App 内检查、下载、覆盖安装。
+      签名策略按"将来可平滑升级到商店分发"设计（现有密钥作为应用签名密钥），届时用户不必卸载重装。
+    </p>
+    <div class="dec" style="border-bottom:0;padding:14px 0 0">
+      <div class="no">8</div>
+      <div>
+        <div class="h">请选择更新分发方式</div>
+        <div class="d">已选 A：成本最低、完全可控；后续若面向大众，可在不改签名的前提下追加商店分发（即方案 C）。</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">
+    本文档随需求演进迭代 · 制定 2026-09-11 · 评审 leon 2026-09-11 · 依据 commit e1f9483 的代码通读结论<br>
+    配套文件：完成度评估 <code>docs/项目完成度.html</code> · 交互原型 <code>prototype/index.html</code>
+  </p>
+
+</div>
+
+<button class="rv-bar" id="rvBar">✍️ 方案评审台 <span class="rv-badge" id="rvBadge">0 / 6</span></button>
+<div class="rv-panel" id="rvPanel">
+  <h4>我的评审意见</h4>
+  <p class="hint">填写内容自动存在这台设备的浏览器里，刷新或关掉再打开都还在。</p>
+  <div class="rv-grid2">
+    <div><div class="rv-lb">评审人</div><input class="rv-in" id="rvName" placeholder="你的名字"></div>
+    <div><div class="rv-lb">日期</div><input class="rv-in" id="rvDate" type="text" placeholder="2026-09-11"></div>
+  </div>
+  <div class="stat" id="rvStat"></div>
+  <div class="rv-acts">
+    <button class="rv-act primary" id="rvCopy">📋 复制本次更新（只含新改动）</button>
+    <button class="rv-act" id="rvCopyAll">📋 复制全部（首次 / 需要完整重发时用）</button>
+    <button class="rv-act" id="rvMd">⬇️ 下载本次更新（Markdown）</button>
+    <button class="rv-act" id="rvJson">⬇️ 下载备份（JSON）</button>
+    <button class="rv-act" id="rvImport">⬆️ 导入之前的备份</button>
+    <button class="rv-act" id="rvUnsend">↺ 撤销"已发送"标记（把上次的改动重新算作待发）</button>
+    <button class="rv-act danger" id="rvClear">🗑 清空我填的内容</button>
+  </div>
+  <p class="hint" style="margin:14px 0 0">填完（第 8 节选一选、每节写点想法、第 9 节列需求）跟我说一声"填好了"就行。</p>
+</div>
+<div class="rv-toast" id="rvToast"></div>
+<div class="rv-modal" id="rvModal"><div class="box">
+  <h4 style="margin:0 0 8px;font-size:15px">复制下面这段发给我</h4>
+  <textarea id="rvCopyBox" readonly></textarea>
+  <div style="display:flex;gap:9px;margin-top:12px">
+    <button class="rv-act" id="rvModalClose">关闭</button>
+  </div>
+</div></div>
+<input type="file" id="rvFile" accept=".json,application/json" style="display:none">
+
+<script>
+(function(){
+  "use strict";
+  var KEY = 'sa_plan_review_v1';
+  var DECISIONS = [
+    { id:'1', q:'平台路线：继续 Android 原生，还是重做成网页版？', opts:[
+      { k:'A', t:'继续 Android 原生，把 HTML 原型当设计与交互参考稿', rec:true },
+      { k:'B', t:'重做成网页版（PWA），放弃原生提醒能力' },
+      { k:'C', t:'双端：先做原生，稳定后再做网页版' }
+    ]},
+    { id:'2', q:'语言：继续用 Java，还是转向 Kotlin？', opts:[
+      { k:'A', t:'新代码用 Kotlin，旧代码改到哪重写到哪', rec:true },
+      { k:'B', t:'全部保持 Java，不引入 Kotlin' },
+      { k:'C', t:'一次性把所有 Java 代码重写为 Kotlin' }
+    ]},
+    { id:'3', q:'目标：自用工具，还是准备上架？', opts:[
+      { k:'A', t:'按"可以上架"的标准做工程加固，但发布节奏按自用走', rec:true },
+      { k:'B', t:'纯自用，合规与多机型适配都可以跳过' },
+      { k:'C', t:'以尽快上架为目标，优先补齐商店合规材料' }
+    ]},
+    { id:'4', q:'要不要做云同步 / 多设备？', opts:[
+      { k:'A', t:'v2 不做，用导出/导入备份文件兜底', rec:true },
+      { k:'B', t:'做 WebDAV / 网盘同步，不建账号体系' },
+      { k:'C', t:'自建轻量后端 + 账号体系，做完整云同步' }
+    ]},
+    { id:'5', q:'提醒的"准"和"省电"，更在意哪个？', opts:[
+      { k:'A', t:'精确闹钟为主 + WorkManager 每 15 分钟补偿兜底', rec:true },
+      { k:'B', t:'只精确闹钟，尽量省电' },
+      { k:'C', t:'只用 WorkManager 周期检查，兼容性优先' }
+    ]},
+    { id:'6', q:'要不要做"拍照/截图导入班表"？', opts:[
+      { k:'A', t:'先做粘贴文本 / Excel 导入，OCR 放到 v3 之后再评估', rec:true },
+      { k:'B', t:'直接做拍照识别（OCR），一步到位' },
+      { k:'C', t:'都不做，保持手动排班' }
+    ]},
+    { id:'7', q:'UI 要不要迁到 Jetpack Compose（指导文档要求，现有项目是 XML + Fragment）？', opts:[
+      { k:'A', t:'一次性全量重写：33 个布局 + 20 个 Fragment 都改成 Compose —— 总周期约 24 周，P0.5 约 9 周，期间不产出新功能', rec:false },
+      { k:'B', t:'渐进迁移：地基先换，新页面直接用 Compose，旧界面逐屏重写 —— 总周期约 21 周，代价是几个月新旧界面并存', rec:true },
+      { k:'C', t:'暂不迁移：保留 XML + Fragment + ViewBinding，只升级语言与底层 —— 总周期 18 周，但与指导文档 UI 规范脱节', rec:false }
+    ]},
+    { id:'8', q:'以后怎么把新版本推给用户？', opts:[
+      { k:'A', t:'自建应用内检查更新：版本清单 + APK 放 GitHub Releases，用户点一下升级 —— 成本最低、完全可控', rec:true },
+      { k:'B', t:'只走应用商店：上架后靠商店静默自动更新 —— 国内需逐家提交，审核周期长' },
+      { k:'C', t:'双通道：自建更新 + 上架商店，签名保持一致、两条路可互换 —— 长期目标，前期多花上架功夫', rec:false }
+    ]}
+  ];
+  var EXTRA = { k:'D', t:'以上都不是，我在下面说明' };
+  var PHASES = ['待定','P0','P1','P2','P3','P4','P5','P6','不做'];
+  var LEVELS = ['待定','高','中','低'];
+  var COSTS  = ['待定','小','中','大'];
+  var STATUS = ['我的想法','已确认','暂缓','不做'];
+
+  var rv = load();
+  var saveTimer = null;
+  var clearArmed = false;
+
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function pad(n){ return String(n).length<2 ? '0'+n : String(n); }
+  function uid(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+  function newReq(){ return { id:uid(), title:'', note:'', value:'待定', cost:'待定', depends:'', phase:'待定', status:'我的想法' }; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function load(){
+    var base = {
+      decisions:{}, comments:{}, reqs:[newReq(),newReq(),newReq()], meta:{ name:'', date:today() },
+      sent:{ decisions:{}, comments:{}, reqs:{}, at:null }, sentPrev:null
+    };
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return base;
+      var s = JSON.parse(raw);
+      base.decisions = s.decisions || {};
+      base.comments  = s.comments || {};
+      base.reqs      = (s.reqs && s.reqs.length) ? s.reqs : base.reqs;
+      base.meta      = Object.assign(base.meta, s.meta || {});
+      base.sent      = s.sent || base.sent;
+      base.sentPrev  = s.sentPrev || null;
+      return base;
+    }catch(e){ return base; }
+  }
+  function save(now){
+    clearTimeout(saveTimer);
+    var write = function(){
+      try{ localStorage.setItem(KEY, JSON.stringify(rv)); }
+      catch(e){ toast('保存失败：浏览器不允许本地存储'); }
+    };
+    if(now) write(); else saveTimer = setTimeout(write, 260);
+  }
+  var toastTimer;
+  function toast(msg){
+    var el = document.getElementById('rvToast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+  }
+  function download(name, text, type){
+    var b = new Blob([text], { type:type || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* ---------- 决策点 ---------- */
+  function renderDecisions(){
+    var boxes = document.querySelectorAll('.dec');
+    Array.prototype.forEach.call(boxes, function(box, i){
+      var d = DECISIONS[i]; if(!d) return;
+      var cur = rv.decisions[d.id] || {};
+      var holder = document.createElement('div');
+      holder.className = 'rv-dec';
+      holder.innerHTML =
+        '<div class="rv-opts">' +
+          d.opts.concat([EXTRA]).map(function(o){
+            var on = cur.choice === o.k;
+            return '<label class="rv-opt' + (on ? ' on' : '') + '">' +
+              '<input type="radio" name="rvd' + d.id + '" value="' + o.k + '"' + (on ? ' checked' : '') + '>' +
+              '<span>' + o.k + '. ' + esc(o.t) + (o.rec ? '<span class="rec">我的建议</span>' : '') + '</span></label>';
+          }).join('') +
+        '</div>' +
+        '<textarea class="rv-ta" data-decnote="' + d.id + '" placeholder="补充说明（可选）：你的顾虑、约束、额外要求…">' + esc(cur.note || '') + '</textarea>';
+      box.appendChild(holder);
+    });
+    document.addEventListener('change', function(e){
+      var inp = e.target;
+      if(inp && inp.name && inp.name.indexOf('rvd') === 0 && inp.checked){
+        var id = inp.name.slice(3);
+        var cur = rv.decisions[id] || {};
+        rv.decisions[id] = { choice: inp.value, note: cur.note || '' };
+        var opts = inp.closest('.rv-opts').children;
+        Array.prototype.forEach.call(opts, function(l){ l.classList.toggle('on', l.contains(inp)); });
+        save(); updateStat();
+      }
+    });
+    document.addEventListener('input', function(e){
+      var t = e.target;
+      if(!t || !t.dataset) return;
+      if(t.dataset.decnote){
+        var id = t.dataset.decnote, cur = rv.decisions[id] || {};
+        rv.decisions[id] = { choice: cur.choice || '', note: t.value };
+        save(); updateStat();
+      } else if(t.dataset.cmt){
+        rv.comments[t.dataset.cmt] = t.value;
+        var btn = document.querySelector('[data-cbtn="' + t.dataset.cmt + '"]');
+        if(btn){ btn.classList.toggle('has', !!t.value.trim()); btn.innerHTML = '💬 ' + (t.value.trim() ? '已留意见' : '我的意见'); }
+        save(); updateStat();
+      } else if(t.dataset.f && t.closest('[data-req]')){
+        var r = findReq(t.closest('[data-req]').dataset.req);
+        if(r){ r[t.dataset.f] = t.value; save(); updateStat(); }
+      }
+    });
+  }
+
+  /* ---------- 分节意见 ---------- */
+  function renderComments(){
+    Array.prototype.forEach.call(document.querySelectorAll('h2'), function(h){
+      var idxEl = h.querySelector('.idx'); if(!idxEl) return;
+      var key = 'sec' + idxEl.textContent.trim();
+      var val = rv.comments[key] || '';
+      var title = h.textContent.replace(idxEl.textContent, '').trim();
+      var wrap = document.createElement('div');
+      wrap.className = 'rv-cmt';
+      wrap.innerHTML =
+        '<button class="rv-cbtn' + (val.trim() ? ' has' : '') + '" data-cbtn="' + key + '">💬 ' +
+          (val.trim() ? '已留意见' : '我的意见') + '</button>' +
+        '<textarea class="rv-ta" data-cmt="' + key + '" style="display:' + (val.trim() ? 'block' : 'none') +
+          '" placeholder="对「' + esc(title) + '」这一节，我想说的是…">' + esc(val) + '</textarea>';
+      h.parentNode.insertBefore(wrap, h.nextSibling);
+    });
+    document.addEventListener('click', function(e){
+      var b = e.target.closest('[data-cbtn]'); if(!b) return;
+      var ta = document.querySelector('[data-cmt="' + b.dataset.cbtn + '"]');
+      if(!ta) return;
+      var open = ta.style.display !== 'none';
+      ta.style.display = open ? 'none' : 'block';
+      if(!open) ta.focus();
+    });
+  }
+
+  /* ---------- 需求表 ---------- */
+  function findReq(id){ for(var i=0;i<rv.reqs.length;i++) if(rv.reqs[i].id===id) return rv.reqs[i]; return null; }
+  function opts(list, cur){
+    return list.map(function(x){ return '<option value="' + x + '"' + (x===cur?' selected':'') + '>' + x + '</option>'; }).join('');
+  }
+  function renderReqs(){
+    var body = document.getElementById('reqBody');
+    if(!body) return;
+    body.innerHTML = rv.reqs.map(function(r, i){
+      return '<tr data-req="' + r.id + '">' +
+        '<td>' + pad(i+1) + '</td>' +
+        '<td><input class="rv-in" data-f="title" placeholder="例如：支持按班制一键铺排整月" value="' + esc(r.title) + '">' +
+            '<textarea class="rv-ta req" data-f="note" placeholder="补充说明 / 期望效果（可选）">' + esc(r.note) + '</textarea></td>' +
+        '<td><select class="rv-sel" data-f="value">' + opts(LEVELS, r.value) + '</select></td>' +
+        '<td><select class="rv-sel" data-f="cost">' + opts(COSTS, r.cost) + '</select></td>' +
+        '<td><input class="rv-in" data-f="depends" placeholder="如：依赖 P1" value="' + esc(r.depends) + '"></td>' +
+        '<td><select class="rv-sel" data-f="phase">' + opts(PHASES, r.phase) + '</select></td>' +
+        '<td><select class="rv-sel" data-f="status">' + opts(STATUS, r.status) + '</select></td>' +
+        '<td><button class="rv-del" data-del="' + r.id + '" title="删除这一行">✕</button></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  /* ---------- 状态与导出 ---------- */
+  function answeredDecisions(){
+    var n = 0;
+    DECISIONS.forEach(function(d){ if(rv.decisions[d.id] && rv.decisions[d.id].choice) n++; });
+    return n;
+  }
+  function filledReqs(){ return rv.reqs.filter(function(r){ return (r.title||'').trim(); }).length; }
+  function commentCount(){
+    var n = 0;
+    Object.keys(rv.comments).forEach(function(k){ if((rv.comments[k]||'').trim()) n++; });
+    return n;
+  }
+  function updateStat(){
+    var pending = pendingCount();
+    var badge = document.getElementById('rvBadge');
+    if(badge) badge.textContent = answeredDecisions() + ' / ' + DECISIONS.length + (pending ? ' · 待发 ' + pending : '');
+    var st = document.getElementById('rvStat');
+    var lastSent = rv.sent && rv.sent.at ? new Date(rv.sent.at).toLocaleString('zh-CN') : '还没同步过（首次复制会发送全部内容）';
+    if(st) st.innerHTML =
+      '<b style="color:' + (pending ? 'var(--orange)' : 'var(--green)') + '">待发送：' + pending + ' 项改动</b><br>' +
+      '决策点：<b>' + answeredDecisions() + ' / ' + DECISIONS.length + '</b> 已选<br>' +
+      '分节意见：<b>' + commentCount() + '</b> 条<br>' +
+      '新需求：<b>' + filledReqs() + '</b> 条（表格共 ' + rv.reqs.length + ' 行）<br>' +
+      '上次同步：<b>' + lastSent + '</b>';
+  }
+  /* ---------- 增量同步：只导出相对上次的改动 ---------- */
+  function snap(){
+    var d = {}, c = {}, q = {};
+    Object.keys(rv.decisions).forEach(function(k){
+      d[k] = { choice: rv.decisions[k].choice || '', note: rv.decisions[k].note || '' };
+    });
+    Object.keys(rv.comments).forEach(function(k){ c[k] = rv.comments[k] || ''; });
+    rv.reqs.forEach(function(r){
+      q[r.id] = { title:r.title||'', note:r.note||'', value:r.value, cost:r.cost, depends:r.depends||'', phase:r.phase, status:r.status };
+    });
+    return { decisions:d, comments:c, reqs:q, at:new Date().toISOString() };
+  }
+  function reqHasContent(r){ return !!(String(r.title||'').trim() || String(r.note||'').trim()); }
+  function reqKey(r){
+    return [r.title||'', r.note||'', r.value, r.cost, r.depends||'', r.phase, r.status].join('\u0001');
+  }
+  function diffAll(){
+    var cur = snap(), old = rv.sent || { decisions:{}, comments:{}, reqs:{} };
+    var dec = [], cmt = [], add = [], chg = [], del = [];
+    DECISIONS.forEach(function(def){
+      var id = def.id;
+      var a = cur.decisions[id] || { choice:'', note:'' };
+      var b = (old.decisions || {})[id] || { choice:'', note:'' };
+      var changed = (a.choice || '') !== (b.choice || '') ||
+                    String(a.note||'').trim() !== String(b.note||'').trim();
+      if(changed && ((a.choice || '') || String(a.note||'').trim())) dec.push({ id:id, choice:a.choice, note:a.note });
+    });
+    Object.keys(cur.comments).forEach(function(k){
+      var a = String(cur.comments[k]||'').trim();
+      var b = String((old.comments || {})[k] || '').trim();
+      if(a && a !== b) cmt.push({ key:k, text:cur.comments[k] });
+    });
+    Object.keys(cur.reqs).forEach(function(id){
+      var now = cur.reqs[id];
+      if(!reqHasContent(now)) return;
+      var was = (old.reqs || {})[id];
+      if(!was) add.push({ id:id, r:now });
+      else if(reqKey(now) !== reqKey(was)) chg.push({ id:id, now:now, was:was });
+    });
+    Object.keys(old.reqs || {}).forEach(function(id){
+      if(cur.reqs[id]) return;
+      if(reqHasContent(old.reqs[id])) del.push({ id:id, r:old.reqs[id] });
+    });
+    return {
+      dec:dec, cmt:cmt, add:add, chg:chg, del:del,
+      total: dec.length + cmt.length + add.length + chg.length + del.length
+    };
+  }
+  function pendingCount(){ return diffAll().total; }
+  function fmtReq(r){
+    return (String(r.title||'').trim() || '(无标题)') + ' ｜ ' + r.value + ' ｜ ' + r.cost + ' ｜ ' +
+           (String(r.depends||'').trim() || '待定') + ' ｜ ' + r.phase + ' ｜ ' + r.status;
+  }
+  function toMarkdownDiff(){
+    var d = diffAll();
+    if(!d.total) return null;
+    var L = [];
+    L.push('# 排班助手方案 · 本轮意见（增量）');
+    L.push('');
+    L.push('- 评审人：' + (rv.meta.name || '（未填写）') + ' · ' + (rv.meta.date || today()));
+    L.push('- 基准：' + (rv.sent && rv.sent.at ? new Date(rv.sent.at).toLocaleString('zh-CN') : '首次同步'));
+    L.push('- 本次改动：' + d.total + ' 项（决策 ' + d.dec.length + ' · 意见 ' + d.cmt.length +
+           ' · 需求 新增 ' + d.add.length + ' / 修改 ' + d.chg.length + ' / 删除 ' + d.del.length + '）');
+    if(d.dec.length){
+      L.push(''); L.push('## 决策点');
+      d.dec.forEach(function(x){
+        var def = null;
+        DECISIONS.forEach(function(y){ if(y.id === x.id) def = y; });
+        var o = null;
+        if(def) def.opts.concat([EXTRA]).forEach(function(z){ if(z.k === x.choice) o = z; });
+        L.push('');
+        L.push('**' + x.id + '. ' + (def ? def.q : '') + '**');
+        L.push('- 选择：' + (x.choice ? (o ? x.choice + '. ' + o.t : x.choice) : '（未选择）'));
+        if(String(x.note||'').trim()) L.push('- 补充：' + String(x.note).trim());
+      });
+    }
+    if(d.cmt.length){
+      L.push(''); L.push('## 分节意见');
+      d.cmt.forEach(function(x){
+        L.push('');
+        L.push('**' + x.key.replace('sec', '第 ') + ' 节**');
+        L.push(String(x.text).trim());
+      });
+    }
+    if(d.add.length || d.chg.length || d.del.length){
+      L.push(''); L.push('## 需求变更');
+      if(d.add.length){
+        L.push(''); L.push('**新增**');
+        d.add.forEach(function(x){
+          L.push('- ' + fmtReq(x.r));
+          if(String(x.r.note||'').trim()) L.push('  - 备注：' + String(x.r.note).trim());
+        });
+      }
+      if(d.chg.length){
+        L.push(''); L.push('**修改**');
+        d.chg.forEach(function(x){
+          var head = '';
+          var oldT = String(x.was.title||'').trim(), newT = String(x.now.title||'').trim();
+          if(oldT !== newT) head = '（原标题：' + (oldT || '空') + '）';
+          L.push('- ' + fmtReq(x.now) + head);
+          if(String(x.now.note||'').trim()) L.push('  - 备注：' + String(x.now.note).trim());
+        });
+      }
+      if(d.del.length){
+        L.push(''); L.push('**删除**');
+        d.del.forEach(function(x){ L.push('- ' + (String(x.r.title||'').trim() || '(无标题)')); });
+      }
+    }
+    L.push('');
+    L.push('> 以上仅为相对上次同步的变化；需要完整内容时点「复制全部」。');
+    return L.join('\n');
+  }
+  function markSent(){
+    rv.sentPrev = rv.sent || null;
+    rv.sent = snap();
+    save(true); updateStat();
+  }
+
+  function toMarkdown(){
+    var L = [];
+    L.push('# 排班助手 v2 方案 · 评审意见');
+    L.push('');
+    L.push('- 评审人：' + (rv.meta.name || '（未填写）'));
+    L.push('- 日期：' + (rv.meta.date || today()));
+    L.push('- 导出时间：' + new Date().toLocaleString('zh-CN'));
+    L.push('');
+    L.push('## 一、决策点');
+    DECISIONS.forEach(function(d){
+      var a = rv.decisions[d.id] || {};
+      var o = null;
+      d.opts.concat([EXTRA]).forEach(function(x){ if(x.k === a.choice) o = x; });
+      L.push('');
+      L.push('**' + d.id + '. ' + d.q + '**');
+      L.push('- 我的选择：' + (o ? o.k + '. ' + o.t : '（尚未选择）'));
+      if(a.note && a.note.trim()) L.push('- 补充：' + a.note.trim());
+    });
+    L.push('');
+    L.push('## 二、分节意见');
+    var any = false;
+    Object.keys(rv.comments).sort().forEach(function(k){
+      var v = (rv.comments[k] || '').trim();
+      if(!v) return;
+      any = true;
+      L.push('');
+      L.push('**' + k.replace('sec', '第 ') + ' 节**');
+      L.push(v);
+    });
+    if(!any) L.push('（暂无）');
+    L.push('');
+    L.push('## 三、新需求');
+    var list = rv.reqs.filter(function(r){ return (r.title||'').trim() || (r.note||'').trim(); });
+    if(!list.length){
+      L.push('（暂无）');
+    } else {
+      L.push('');
+      L.push('| # | 需求 | 价值 | 成本 | 依赖 | 建议阶段 | 状态 |');
+      L.push('|---|---|---|---|---|---|---|');
+      list.forEach(function(r, i){
+        L.push('| ' + (i+1) + ' | ' + String(r.title || '').replace(/\|/g, '/') + ' | ' + r.value + ' | ' + r.cost +
+               ' | ' + (r.depends || '待定') + ' | ' + r.phase + ' | ' + r.status + ' |');
+      });
+      list.forEach(function(r, i){
+        if((r.note||'').trim()) L.push('');
+        if((r.note||'').trim()) L.push('> 需求 ' + (i+1) + ' 备注：' + r.note.trim());
+      });
+    }
+    L.push('');
+    return L.join('\n');
+  }
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return false; });
+    }
+    return Promise.resolve(false);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function bind(){
+    var panel = document.getElementById('rvPanel');
+    document.getElementById('rvBar').addEventListener('click', function(){
+      panel.classList.toggle('show'); updateStat();
+    });
+    document.getElementById('addReq').addEventListener('click', function(){
+      rv.reqs.push(newReq()); save(); renderReqs(); updateStat();
+      var rows = document.querySelectorAll('#reqBody tr');
+      var last = rows[rows.length-1];
+      if(last){
+        last.scrollIntoView({ block:'center', behavior:'smooth' });
+        var i = last.querySelector('input'); if(i) i.focus();
+      }
+    });
+    document.getElementById('reqBody').addEventListener('click', function(e){
+      var b = e.target.closest('[data-del]'); if(!b) return;
+      rv.reqs = rv.reqs.filter(function(x){ return x.id !== b.dataset.del; });
+      if(!rv.reqs.length) rv.reqs.push(newReq());
+      save(); renderReqs(); updateStat();
+    });
+    document.getElementById('rvName').addEventListener('input', function(e){ rv.meta.name = e.target.value; save(); });
+    document.getElementById('rvDate').addEventListener('input', function(e){ rv.meta.date = e.target.value; save(); });
+    function showCopyBox(text){
+      var box = document.getElementById('rvCopyBox');
+      box.value = text;
+      document.getElementById('rvModal').classList.add('show');
+      box.focus(); box.select();
+    }
+    document.getElementById('rvCopy').addEventListener('click', function(){
+      var n = pendingCount();
+      if(!n){ toast('没有新改动——和上次同步的内容一致'); return; }
+      var text = toMarkdownDiff();
+      copyText(text).then(function(ok){
+        if(ok){ markSent(); toast('已复制本次更新（' + n + ' 项改动）'); }
+        else { showCopyBox(text); }
+      });
+    });
+    document.getElementById('rvCopyAll').addEventListener('click', function(){
+      var text = toMarkdown();
+      copyText(text).then(function(ok){
+        if(ok){ markSent(); toast('已复制完整内容（首次或完整重发用）'); }
+        else { showCopyBox(text); }
+      });
+    });
+    document.getElementById('rvUnsend').addEventListener('click', function(){
+      if(!rv.sentPrev){ toast('没有可撤销的同步记录'); return; }
+      rv.sent = rv.sentPrev; rv.sentPrev = null;
+      save(true); updateStat(); toast('已撤销，上次的改动重新算作待发');
+    });
+    document.getElementById('rvModalClose').addEventListener('click', function(){
+      document.getElementById('rvModal').classList.remove('show');
+    });
+    document.getElementById('rvMd').addEventListener('click', function(){
+      var diff = toMarkdownDiff();
+      if(!diff){ toast('没有新改动，已下载完整内容'); }
+      download('排班助手方案意见-' + (rv.meta.date || today()) + (diff ? '-本轮' : '-完整') + '.md',
+               diff || toMarkdown(), 'text/markdown;charset=utf-8');
+      if(diff) markSent();
+      toast('已下载' + (diff ? '本次更新' : '完整内容'));
+    });
+    document.getElementById('rvJson').addEventListener('click', function(){
+      download('排班助手方案意见-' + (rv.meta.date || today()) + '.json',
+        JSON.stringify({ app:'排班助手方案评审', version:1, exportedAt:new Date().toISOString(), review:rv }, null, 2),
+        'application/json;charset=utf-8');
+      toast('已下载 JSON 备份');
+    });
+    document.getElementById('rvImport').addEventListener('click', function(){
+      document.getElementById('rvFile').click();
+    });
+    document.getElementById('rvFile').addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0]; if(!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){
+        try{
+          var j = JSON.parse(fr.result);
+          var data = j.review || j;
+          if(!data.decisions && !data.reqs) throw new Error('bad');
+          rv.decisions = data.decisions || {};
+          rv.comments  = data.comments || {};
+          rv.reqs      = (data.reqs && data.reqs.length) ? data.reqs : rv.reqs;
+          rv.meta      = Object.assign(rv.meta, data.meta || {});
+          save(true); location.reload();
+        }catch(err){ toast('导入失败：文件格式不正确'); }
+      };
+      fr.readAsText(f);
+    });
+    var clearBtn = document.getElementById('rvClear');
+    clearBtn.addEventListener('click', function(){
+      if(!clearArmed){
+        clearArmed = true;
+        clearBtn.innerHTML = '⚠️ 再点一次确认清空';
+        setTimeout(function(){ clearArmed = false; clearBtn.innerHTML = '🗑 清空我填的内容'; }, 4000);
+        return;
+      }
+      rv = { decisions:{}, comments:{}, reqs:[newReq(),newReq(),newReq()], meta:{ name:'', date:today() } };
+      save(true); location.reload();
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  renderDecisions();
+  renderComments();
+  renderReqs();
+  bind();
+  document.getElementById('rvName').value = rv.meta.name || '';
+  document.getElementById('rvDate').value = rv.meta.date || today();
+  updateStat();
+})();
+</script>
+</body>
+</html>

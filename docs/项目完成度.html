@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排班助手 · 项目完成度评估</title>
+<style>
+  :root{
+    --primary:#2196F3; --primary-d:#1976D2; --green:#4CAF50; --orange:#FF9800;
+    --red:#E53935; --purple:#9C27B0; --gray:#90A0B0;
+    --bg:#EEF2F7; --card:#fff; --text:#111827; --text2:#5B6674; --text3:#93A1B0;
+    --line:#E5EAF1; --line2:#F2F5F9;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0F1216; --card:#181C22; --text:#ECEFF4; --text2:#9AA5B1; --text3:#6C7784;
+      --line:#262C35; --line2:#1E232A; --primary:#64B5F6;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 26px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:32px 18px 60px;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:27px;margin:0 0 8px;letter-spacing:-.3px}
+  h2{font-size:17px;margin:34px 0 14px;display:flex;align-items:center;gap:9px}
+  h2 .idx{
+    width:24px;height:24px;border-radius:8px;background:var(--primary);color:#fff;font-size:12.5px;
+    display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 24px;
+  }
+  .meta{color:var(--text2);font-size:13px;margin-bottom:4px}
+  .meta b{color:var(--text)}
+  code{
+    background:var(--line2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;color:var(--text2);
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1fr 1fr}
+  @media (max-width:820px){.g4,.g3,.g2{grid-template-columns:1fr 1fr}}
+  @media (max-width:520px){.g4,.g3,.g2{grid-template-columns:1fr}}
+
+  /* 总览 */
+  .hero{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+  .donut{position:relative;width:170px;height:170px;flex:0 0 170px}
+  .donut svg{transform:rotate(-90deg)}
+  .donut .num{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .donut .num b{font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1}
+  .donut .num span{font-size:11.5px;color:var(--text3);margin-top:5px}
+  .hero .txt{flex:1 1 320px;min-width:280px}
+  .verdict{font-size:15px;margin:0 0 10px}
+  .verdict b{color:var(--primary-d)}
+  .tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .tag{
+    font-size:12px;padding:4px 10px;border-radius:999px;background:var(--line2);
+    border:1px solid var(--line);color:var(--text2);font-weight:600;
+  }
+
+  /* 指标卡 */
+  .stat .v{font-size:22px;font-weight:800;letter-spacing:-.6px}
+  .stat .l{font-size:12px;color:var(--text3);margin-top:2px}
+  .stat .s{font-size:11px;color:var(--text3);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+
+  /* 进度条 */
+  .bar{height:9px;border-radius:6px;background:var(--line2);overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;border-radius:6px}
+  table.mod{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.mod th{
+    text-align:left;font-size:11.5px;color:var(--text3);font-weight:700;text-transform:uppercase;
+    letter-spacing:.4px;padding:0 10px 9px;border-bottom:1px solid var(--line);
+  }
+  table.mod td{padding:13px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  table.mod tr:last-child td{border-bottom:0}
+  table.mod td.n{font-weight:700}
+  table.mod td.n small{display:block;font-weight:400;color:var(--text3);font-size:11.5px;margin-top:2px}
+  .pct{font-variant-numeric:tabular-nums;font-weight:800;text-align:right;white-space:nowrap}
+  .w{color:var(--text3);font-size:12px;text-align:right;white-space:nowrap}
+
+  /* 明细 */
+  .modcard{padding:18px 20px}
+  .modhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .modhead .t{font-size:16px;font-weight:800}
+  .modhead .p{font-size:12.5px;font-weight:800;color:#fff;background:var(--primary);border-radius:7px;padding:2px 9px}
+  .modhead .note{font-size:12.5px;color:var(--text3);margin-left:auto}
+  ul.chk{list-style:none;margin:0;padding:0;columns:2;column-gap:26px}
+  @media (max-width:700px){ul.chk{columns:1}}
+  ul.chk li{
+    font-size:13px;color:var(--text2);margin-bottom:6px;break-inside:avoid;display:flex;gap:8px;align-items:flex-start;
+  }
+  ul.chk li i{font-style:normal;flex:0 0 16px;font-size:12px;line-height:1.5}
+  ul.chk li.ok i{color:var(--green)}
+  ul.chk li.part i{color:var(--orange)}
+  ul.chk li.no i{color:var(--gray)}
+  ul.chk li.bad i{color:var(--red)}
+  ul.chk li.ok{color:var(--text)}
+
+  /* 缺口 */
+  .gap{display:flex;gap:14px;align-items:flex-start;padding:15px 0;border-bottom:1px solid var(--line2)}
+  .gap:last-child{border-bottom:0;padding-bottom:0}
+  .gap .rk{
+    flex:0 0 30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:13px;color:#fff;background:var(--red);
+  }
+  .gap.r2 .rk{background:#FF7043}.gap.r3 .rk{background:var(--orange)}
+  .gap.r4 .rk{background:var(--purple)}.gap.r5 .rk{background:var(--gray)}
+  .gap .h{font-size:14.5px;font-weight:700;margin-bottom:4px}
+  .gap .d{font-size:13px;color:var(--text2)}
+  .gap .ev{font-size:12px;color:var(--text3);margin-top:6px}
+
+  /* 对照表 */
+  table.diff{width:100%;border-collapse:collapse;font-size:13px}
+  table.diff th{text-align:left;font-size:11.5px;color:var(--text3);padding:0 10px 9px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.4px}
+  table.diff td{padding:12px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+  table.diff tr:last-child td{border-bottom:0}
+  .said{color:var(--text2)}
+  .real{color:var(--text)}
+  .flag{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+  .flag.ok{background:rgba(76,175,80,.14);color:#2E7D32}
+  .flag.mid{background:rgba(255,152,0,.16);color:#B26A00}
+  .flag.no{background:rgba(229,57,53,.14);color:#C62828}
+  @media (prefers-color-scheme: dark){
+    .flag.ok{color:#81C784}.flag.mid{color:#FFB74D}.flag.no{color:#EF9A9A}
+  }
+
+  /* 时间线 */
+  .tl{position:relative;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl .it{position:relative;padding:0 0 16px}
+  .tl .it::before{
+    content:"";position:absolute;left:-24px;top:6px;width:12px;height:12px;border-radius:50%;
+    background:var(--card);border:3px solid var(--primary);
+  }
+  .tl .it.done::before{background:var(--primary);border-color:var(--primary)}
+  .tl .d{font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums}
+  .tl .tx{font-size:13.5px}
+  .tl .tx b{font-weight:700}
+
+  /* 建议 */
+  .step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line2)}
+  .step:last-child{border-bottom:0;padding-bottom:0}
+  .step .no{
+    flex:0 0 26px;height:26px;border-radius:8px;background:var(--line2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px;color:var(--text2);
+  }
+  .step .h{font-size:14px;font-weight:700}
+  .step .b{font-size:13px;color:var(--text2);margin-top:3px}
+  .step .ef{font-size:12px;color:var(--text3);margin-top:4px}
+
+  /* 质量维度 */
+  .qrow{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+  .qrow .ql{flex:0 0 96px;font-size:13px;font-weight:600}
+  .qrow .qb{flex:1 1 auto}
+  .qrow .qv{flex:0 0 46px;text-align:right;font-size:12.5px;font-weight:700;color:var(--text2);font-variant-numeric:tabular-nums}
+  .foot{margin-top:32px;color:var(--text3);font-size:12px;text-align:center;line-height:2}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text3);margin-bottom:14px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  @media print{
+    body{background:#fff;padding:0}
+    .card{box-shadow:none;break-inside:avoid}
+    h2{break-after:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>排班助手 · 项目完成度评估</h1>
+  <p class="meta">
+    评估对象：<b>xiaolin0429/SchedulingAssistant</b> · master <code>e1f9483</code>（2025-03-02 最后一次推送）<br>
+    评估方式：通读 80 个 Java 源文件与 build 配置，对照 README 与 <code>docs/</code> 任务清单，核对 25 个 PR、33 条 Issue、10 个 Release 记录<br>
+    评估日期：2026-09-10 · 完成度为按模块重要性加权的估算值，权重写在下方表格里
+  </p>
+
+  <!-- ============ 1. 总览 ============ -->
+  <h2><span class="idx">1</span>总体结论</h2>
+  <div class="card">
+    <div class="hero">
+      <div class="donut">
+        <svg width="170" height="170" viewBox="0 0 170 170">
+          <circle cx="85" cy="85" r="72" fill="none" stroke="var(--line)" stroke-width="15"/>
+          <circle cx="85" cy="85" r="72" fill="none" stroke="url(#g1)" stroke-width="15"
+                  stroke-linecap="round" stroke-dasharray="303 452"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4CAF50"/><stop offset="55%" stop-color="#2196F3"/>
+              <stop offset="100%" stop-color="#9C27B0"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="num"><b>67%</b><span>加权完成度</span></div>
+      </div>
+      <div class="txt">
+        <p class="verdict">
+          对<b>自用</b>来说，这是一个已经能天天用的 App：日历排班、闹钟提醒、工时统计、备份恢复都跑得通，
+          10 个版本一路迭代到 v1.2.4，还修过好几位真实用户的 bug。
+        </p>
+        <p class="verdict">
+          对<b>产品</b>来说，最核心的闭环没闭上——排班和闹钟是两套互不相干的系统，闹钟只知道“每周几几点”，
+          不知道你哪天排了早班。这恰恰是倒班人群装这个 App 的第一诉求，所以整体被拉到 67%。
+        </p>
+        <div class="tags">
+          <span class="tag">Java 17 · Room · MVVM</span>
+          <span class="tag">单人开发 137 commits</span>
+          <span class="tag">10.6k 行 / 119 个布局</span>
+          <span class="tag">最新 v1.2.4</span>
+          <span class="tag">停更约 18 个月</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g4" style="margin-top:14px">
+    <div class="card stat"><div class="v">137</div><div class="l">提交（1 位作者）</div><div class="s">2025-01-04 → 2025-03-02</div></div>
+    <div class="card stat"><div class="v">80</div><div class="l">Java 文件 / 10 654 行</div><div class="s">另有 119 个 XML 布局、342 条英文文案</div></div>
+    <div class="card stat"><div class="v">10</div><div class="l">Release（v1.0.x → v1.2.4）</div><div class="s">CI 自动出包，最新 APK 3.1 MB</div></div>
+    <div class="card stat"><div class="v">33</div><div class="l">Issue/PR 记录，全部已关闭</div><div class="s">含至少 5 条用户 bug/需求反馈</div></div>
+  </div>
+
+  <!-- ============ 2. 模块完成度 ============ -->
+  <h2><span class="idx">2</span>模块完成度（加权）</h2>
+  <div class="card">
+    <table class="mod">
+      <thead>
+        <tr><th style="width:30%">模块</th><th style="width:34%">进度</th><th style="width:26%">一句话状态</th><th class="w">权重</th><th class="pct">完成度</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="n">班次类型管理<small>名称 / 时间 / 颜色 / 默认保护</small></td>
+          <td><div class="bar"><i style="width:95%;background:#4CAF50"></i></div></td>
+          <td>完整可用，还支持改时间同步历史班次</td>
+          <td class="w">8%</td><td class="pct" style="color:#4CAF50">95%</td>
+        </tr>
+        <tr>
+          <td class="n">日历与排班<small>月视图 / 增删改 / 备注</small></td>
+          <td><div class="bar"><i style="width:85%;background:#4CAF50"></i></div></td>
+          <td>主力功能，但一天只能排一个班次</td>
+          <td class="w">18%</td><td class="pct" style="color:#4CAF50">85%</td>
+        </tr>
+        <tr>
+          <td class="n">闹钟模块<small>增删改 / 重复 / 系统闹钟同步</small></td>
+          <td><div class="bar"><i style="width:70%;background:#8BC34A"></i></div></td>
+          <td>基础扎实，响铃界面和贪睡没做</td>
+          <td class="w">20%</td><td class="pct" style="color:#8BC34A">70%</td>
+        </tr>
+        <tr>
+          <td class="n">统计模块<small>占比饼图 / 工时柱状图 / 筛选</small></td>
+          <td><div class="bar"><i style="width:65%;background:#FF9800"></i></div></td>
+          <td>图表做完了，数据出不去也不分析</td>
+          <td class="w">12%</td><td class="pct" style="color:#FF9800">65%</td>
+        </tr>
+        <tr>
+          <td class="n">自动排班<small>周模板 + 区间批量生成</small></td>
+          <td><div class="bar"><i style="width:55%;background:#FF9800"></i></div></td>
+          <td>能用，但只是“每周固定循环”</td>
+          <td class="w">10%</td><td class="pct" style="color:#FF9800">55%</td>
+        </tr>
+        <tr>
+          <td class="n">我的与数据管理<small>资料 / 主题 / 备份恢复 / 帮助</small></td>
+          <td><div class="bar"><i style="width:85%;background:#4CAF50"></i></div></td>
+          <td>功能齐，备份恢复有个误触风险</td>
+          <td class="w">8%</td><td class="pct" style="color:#4CAF50">85%</td>
+        </tr>
+        <tr>
+          <td class="n">工程与架构<small>MVVM / Room 迁移 / 双语文案 / CI</small></td>
+          <td><div class="bar"><i style="width:75%;background:#8BC34A"></i></div></td>
+          <td>结构规范，但构建脚本有两套</td>
+          <td class="w">10%</td><td class="pct" style="color:#8BC34A">75%</td>
+        </tr>
+        <tr>
+          <td class="n">班次提醒联动<small>排班 → 自动提醒</small></td>
+          <td><div class="bar"><i style="width:15%;background:#E53935"></i></div></td>
+          <td>服务写了但从未启动，等于空壳</td>
+          <td class="w">14%</td><td class="pct" style="color:#E53935">15%</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--text3);margin:14px 0 0">
+      加权算法：Σ(模块完成度 × 权重)。权重按“倒班用户有多依赖它”分配——排班、闹钟、提醒联动占了大头，所以那两个短板把总分压到 67%。
+    </p>
+  </div>
+
+  <!-- ============ 3. 模块明细 ============ -->
+  <h2><span class="idx">3</span>逐模块明细</h2>
+  <div class="legend">
+    <span>✅ 已完成</span><span>🟡 部分完成</span><span>⚪ 未开发</span><span>❌ 已知缺陷</span>
+  </div>
+
+  <div class="grid g2">
+    <div class="card modcard">
+      <div class="modhead"><span class="t">班次类型管理</span><span class="p">95%</span><span class="note">基本无欠账</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>新增 / 编辑 / 删除班次类型</li>
+        <li class="ok"><i>✅</i>自定义颜色（取色器）</li>
+        <li class="ok"><i>✅</i>起止时间与工时预设</li>
+        <li class="ok"><i>✅</i>内置默认类型保护，不可删除</li>
+        <li class="ok"><i>✅</i>改类型时间时可选同步更新历史班次</li>
+        <li class="ok"><i>✅</i>与日历颜色、统计色卡联动</li>
+        <li class="no"><i>⚪</i>类型排序 / 拖拽调整</li>
+        <li class="part"><i>🟡</i>删除类型后历史班次显示为“已删除班次”</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">日历与排班</span><span class="p">85%</span><span class="note">主力模块</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>月视图，可前后各翻 6 个月</li>
+        <li class="ok"><i>✅</i>点选日期排班 / 改班次 / 删除</li>
+        <li class="ok"><i>✅</i>按班次类型上色标记</li>
+        <li class="ok"><i>✅</i>备注（限 200 字）</li>
+        <li class="ok"><i>✅</i>同日重复排班弹窗提示后覆盖</li>
+        <li class="ok"><i>✅</i>本月各类型天数汇总</li>
+        <li class="no"><i>⚪</i>一天两个班次（“第二班次”按钮是空壳）</li>
+        <li class="no"><i>⚪</i>云同步（按钮是空壳）</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">闹钟模块</span><span class="p">70%</span><span class="note">基础扎实，收尾没做</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>新建 / 编辑 / 删除 / 单条开关</li>
+        <li class="ok"><i>✅</i>一键关闭全部闹钟</li>
+        <li class="ok"><i>✅</i>按星期重复（工作日 / 自定义 / 仅一次）</li>
+        <li class="ok"><i>✅</i>铃声选择、震动、贪睡参数</li>
+        <li class="ok"><i>✅</i>精确闹钟 + 通知提醒</li>
+        <li class="ok"><i>✅</i>同步到系统时钟，含权限引导与降级提示</li>
+        <li class="ok"><i>✅</i>开机恢复、过期闹钟顺延次日</li>
+        <li class="part"><i>🟡</i>全屏响铃界面、贪睡执行、滑动关闭未实现（只有通知）</li>
+        <li class="bad"><i>❌</i>删除闹钟时取消失效（取消用的 PendingIntent 与注册的不一致）</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">班次提醒联动</span><span class="p" style="background:#E53935">15%</span><span class="note">最大的缺口</span></div>
+      <ul class="chk">
+        <li class="part"><i>🟡</i>通知服务代码已写好（含提前 N 分钟判断、去重、清理）</li>
+        <li class="bad"><i>❌</i>但项目里没有任何地方启动它，等于死代码</li>
+        <li class="no"><i>⚪</i>按班次自动设置闹钟</li>
+        <li class="no"><i>⚪</i>班次变更时自动调整闹钟</li>
+        <li class="no"><i>⚪</i>不同班次类型用不同提醒策略</li>
+        <li class="no"><i>⚪</i>提前提醒时间的实际生效（设置项存了，没有消费方）</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">统计模块</span><span class="p" style="background:#FF9800">65%</span><span class="note">看得到，带不走</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>班次类型占比饼图 + 自定义图例</li>
+        <li class="ok"><i>✅</i>工时统计：总 / 平均 / 最长 / 最短</li>
+        <li class="ok"><i>✅</i>按天工时柱状图</li>
+        <li class="ok"><i>✅</i>本月 / 上月 / 近三月 / 自定义区间 / 月份翻页</li>
+        <li class="ok"><i>✅</i>跨天、24 小时制、休息日的边界处理</li>
+        <li class="no"><i>⚪</i>班次详细列表（可筛选、列表/网格切换）</li>
+        <li class="no"><i>⚪</i>导出 Excel / PDF 报表</li>
+        <li class="no"><i>⚪</i>工作强度分析、班次规律分析、预测</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">自动排班</span><span class="p" style="background:#FF9800">55%</span><span class="note">雏形可用</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>周一到周日分别指定班次类型</li>
+        <li class="ok"><i>✅</i>日期区间 + 生成前预览</li>
+        <li class="ok"><i>✅</i>确认后整段覆盖写入</li>
+        <li class="no"><i>⚪</i>按天 / 按月重复（隔天、每月 N 号）</li>
+        <li class="no"><i>⚪</i>规则优先级、生效时间范围</li>
+        <li class="no"><i>⚪</i>例外日期、节假日跳过</li>
+        <li class="no"><i>⚪</i>真实轮班制（做二休二、三班两运转、四班三运转）</li>
+        <li class="no"><i>⚪</i>规则模板管理、一键清除规则</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">我的与数据管理</span><span class="p">85%</span><span class="note">完成度最高</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>头像、昵称、邮箱（本地存储）</li>
+        <li class="ok"><i>✅</i>主题：跟随系统 / 浅色 / 深色</li>
+        <li class="ok"><i>✅</i>语言：中文 / English（342 条文案）</li>
+        <li class="ok"><i>✅</i>备份 / 恢复：JSON、版本校验、失败回滚</li>
+        <li class="ok"><i>✅</i>清缓存、FAQ、反馈、导出日志</li>
+        <li class="ok"><i>✅</i>版本信息、开源许可、开发者信息</li>
+        <li class="part"><i>🟡</i>通知开关存得下，但通知服务没启动</li>
+        <li class="bad"><i>❌</i>启动时自动弹“是否恢复备份”，误触即覆盖当前数据</li>
+      </ul>
+    </div>
+
+    <div class="card modcard">
+      <div class="modhead"><span class="t">工程与架构</span><span class="p">75%</span><span class="note">结构好，细节乱</span></div>
+      <ul class="chk">
+        <li class="ok"><i>✅</i>MVVM + Repository + LiveData 分层清晰</li>
+        <li class="ok"><i>✅</i>单 Activity 多 Fragment + Navigation + ViewBinding</li>
+        <li class="ok"><i>✅</i>Room 6 张表、13 条手写迁移（v1 → v104）</li>
+        <li class="ok"><i>✅</i>GitHub Actions 自动构建并发布 Release</li>
+        <li class="part"><i>🟡</i>两套构建脚本并存（Groovy 1.2.4 与 KTS 1.0），版本号互相矛盾</li>
+        <li class="bad"><i>❌</i>签名密钥与 base64 副本提交进了仓库</li>
+        <li class="bad"><i>❌</i>126 处中文硬编码在代码里，与双语文案策略冲突</li>
+        <li class="bad"><i>❌</i>测试近乎为零：统计模块的测试文件是空文件</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============ 4. 关键缺口 ============ -->
+  <h2><span class="idx">4</span>按影响排序的关键缺口</h2>
+  <div class="card">
+    <div class="gap">
+      <div class="rk">1</div>
+      <div>
+        <div class="h">排班与闹钟没有打通</div>
+        <div class="d">闹钟只认“每周几几点”，不知道你今天排的是早班还是休息。用户排完班还得手动设一遍闹钟，排班改了闹钟也不会跟着变——“排班助手”的价值有一半卡在这里。</div>
+        <div class="ev">证据：闹钟实体只有时间 + 重复星期字段，与班次表无任何关联；提醒服务代码存在但从未被启动</div>
+      </div>
+    </div>
+    <div class="gap r2">
+      <div class="rk">2</div>
+      <div>
+        <div class="h">一天只能排一个班次</div>
+        <div class="d">倒班人群经常有“白班 + 夜班连上”或“早班加晚班”的情况，现在的数据模型是一天一条、同日即覆盖，首页的“第二班次”按钮还是个空壳。</div>
+        <div class="ev">证据：ShiftRepository 写入前先查同日记录，存在则改 update；HomeFragment 中第二班次按钮只有 TODO 注释</div>
+      </div>
+    </div>
+    <div class="gap r3">
+      <div class="rk">3</div>
+      <div>
+        <div class="h">自动排班只是周循环</div>
+        <div class="d">真实的倒班制度是“做二休二”“三班两运转”“四班三运转”这类周期，还要处理节假日和调休。现在的周模板无法表达，用户还是得一天天手点。</div>
+        <div class="ev">证据：生成逻辑只读一个长度 7 的星期数组，无周期、无例外日期、无规则优先级</div>
+      </div>
+    </div>
+    <div class="gap r4">
+      <div class="rk">4</div>
+      <div>
+        <div class="h">统计数据出不去</div>
+        <div class="d">图表做得挺完整，但没有班次明细列表、不能导出 Excel/PDF、没有工作强度和规律分析。用户想拿这些数据去和主管对账或做健康管理时，只能截图。</div>
+        <div class="ev">证据：README 的统计路线图里“详细数据展示 / 数据分析”整节仍是未勾选状态，对应 Fragment 中也没有相关入口</div>
+      </div>
+    </div>
+    <div class="gap r5">
+      <div class="rk">5</div>
+      <div>
+        <div class="h">工程细节欠账</div>
+        <div class="d">两套构建脚本版本号打架、签名密钥入库、几乎没有测试、启动时还会自动弹“是否恢复备份”。这些不影响自用，但会挡住任何人接手或上架。</div>
+        <div class="ev">证据：build.gradle 版本 1.2.4/124 与 build.gradle.kts 的 1.0/1 并存；keystore_base64.txt 与 .jks 均在版本库中；StatsViewModelTest.java 为 1 字节空文件</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 5. 自评 vs 实际 ============ -->
+  <h2><span class="idx">5</span>项目自评 vs 代码实际</h2>
+  <div class="card">
+    <table class="diff">
+      <thead><tr><th style="width:26%">README / docs 的说法</th><th style="width:44%">代码里的实际情况</th><th style="width:12%">结论</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="said">闹钟模块「进度 80%」，含基础闹钟、系统闹钟集成、异常处理</td>
+          <td class="real">权限引导、降级提示、开机恢复、系统闹钟同步确实都实现了，这块比自评还扎实；但“重复提醒设置 / 铃声选择”在任务清单里仍是进行中，全屏响铃与贪睡执行没有代码。</td>
+          <td><span class="flag mid">基本属实</span></td>
+        </tr>
+        <tr>
+          <td class="said">统计模块「进度 70%」，基础统计、可视化、时间筛选均已完成</td>
+          <td class="real">饼图、柱状图、四种时间筛选、跨天工时口径都对得上，这部分没说谎；但“详细列表 / 导出 / 分析”整节未动，实际完成度更接近 65%。</td>
+          <td><span class="flag mid">略有高估</span></td>
+        </tr>
+        <tr>
+          <td class="said">「数据管理：数据备份与恢复 ✅」</td>
+          <td class="real">备份格式、版本兼容校验、失败回滚都做了，工程上算用心；但 App 每次启动若发现备份文件就自动弹恢复确认框，点确认直接覆盖当前数据。</td>
+          <td><span class="flag mid">可用有风险</span></td>
+        </tr>
+        <tr>
+          <td class="said">「应用设置：通知设置 ✅」</td>
+          <td class="real">设置项能存能读，但负责发班次提醒的通知服务在全项目里没有任何一处启动它，开关打开也不会有提醒。</td>
+          <td><span class="flag no">名不副实</span></td>
+        </tr>
+        <tr>
+          <td class="said">技术架构章节列了「测试框架：JUnit / Espresso / Mockito」</td>
+          <td class="real">依赖是加了，实际只有 3 个测试文件，其中统计模块的测试文件是 1 字节的空文件，等于没有回归网。</td>
+          <td><span class="flag no">名不副实</span></td>
+        </tr>
+        <tr>
+          <td class="said">README 写「目标 SDK Android 14、Gradle 8.2.0」</td>
+          <td class="real">版本信息在仓库里有两套且互相矛盾：Groovy 脚本写 1.2.4 / versionCode 124（CI 实际构建用的就是这套），Kotlin DSL 脚本还停在 1.0 / versionCode 1。</td>
+          <td><span class="flag no">口径不一</span></td>
+        </tr>
+        <tr>
+          <td class="said">「已完成功能」里把班次管理与个人信息模块全部标 ✅</td>
+          <td class="real">这两个模块确实完成度最高（85%~95%），核对下来基本没有虚标。</td>
+          <td><span class="flag ok">属实</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 6. 非功能维度 ============ -->
+  <h2><span class="idx">6</span>非功能维度</h2>
+  <div class="card">
+    <div class="qrow"><div class="ql">功能完整度</div><div class="qb"><div class="bar"><i style="width:78%;background:#4CAF50"></i></div></div><div class="qv">78%</div></div>
+    <div class="qrow"><div class="ql">文档</div><div class="qb"><div class="bar"><i style="width:80%;background:#4CAF50"></i></div></div><div class="qv">80%</div></div>
+    <div class="qrow"><div class="ql">代码结构</div><div class="qb"><div class="bar"><i style="width:75%;background:#8BC34A"></i></div></div><div class="qv">75%</div></div>
+    <div class="qrow"><div class="ql">异常处理</div><div class="qb"><div class="bar"><i style="width:65%;background:#FF9800"></i></div></div><div class="qv">65%</div></div>
+    <div class="qrow"><div class="ql">UI / 体验</div><div class="qb"><div class="bar"><i style="width:72%;background:#8BC34A"></i></div></div><div class="qv">72%</div></div>
+    <div class="qrow"><div class="ql">测试覆盖</div><div class="qb"><div class="bar"><i style="width:5%;background:#E53935"></i></div></div><div class="qv">5%</div></div>
+    <div class="qrow"><div class="ql">安全性</div><div class="qb"><div class="bar"><i style="width:25%;background:#E53935"></i></div></div><div class="qv">25%</div></div>
+    <p style="font-size:12.5px;color:var(--text3);margin:14px 0 0">
+      说明：文档得分高是因为 README 的架构图、目录说明和三份任务清单写得很细；
+      安全性扣分主要来自签名密钥与口令入库、申请 MANAGE_EXTERNAL_STORAGE 等过宽权限；
+      测试覆盖 5% 是因为唯一的统计模块测试文件是空的。
+    </p>
+  </div>
+
+  <!-- ============ 7. 时间线 ============ -->
+  <h2><span class="idx">7</span>开发时间线（58 天完成主体）</h2>
+  <div class="card">
+    <div class="tl">
+      <div class="it done"><div class="d">2025-01-04</div><div class="tx">首提交：<b>核心功能落地</b>——项目骨架、Room 实体、日历视图</div></div>
+      <div class="it done"><div class="d">2025-01-07</div><div class="tx"><b>班次管理</b>模块完成，连续三个 PR 打磨班次类型页面</div></div>
+      <div class="it done"><div class="d">2025-01-08</div><div class="tx"><b>闹钟模块</b>完成：基础闹钟 + 系统闹钟集成 + 异常处理 + 数据管理</div></div>
+      <div class="it done"><div class="d">2025-01-12</div><div class="tx"><b>我的</b>模块（主题 / 语言 / 备份恢复 / 日志）与<b>统计模块</b>基础版完成</div></div>
+      <div class="it done"><div class="d">2025-01-14</div><div class="tx">统计工时柱状图与时间筛选完成，同日接入 <b>CI/CD 自动出包</b>，首个 Release</div></div>
+      <div class="it done"><div class="d">2025-01-22</div><div class="tx">修复用户反馈的统计 bug，发布 <b>v1.1.0</b></div></div>
+      <div class="it done"><div class="d">2025-02-04</div><div class="tx">修复日历显示与闹钟周日重复问题，连发 <b>v1.2.0 / v1.2.1</b></div></div>
+      <div class="it done"><div class="d">2025-02-12</div><div class="tx">修复备份恢复失败、重做数据校验与回滚，发布 <b>v1.2.3</b></div></div>
+      <div class="it done"><div class="d">2025-03-02</div><div class="tx">按钮样式统一为 Material，发布 <b>v1.2.4</b>——也是最后一次推送</div></div>
+      <div class="it"><div class="d">2025-03 至今</div><div class="tx">项目停更约 18 个月：自动排班、班次联动、统计导出等路线图内容未再推进</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 8. 建议 ============ -->
+  <h2><span class="idx">8</span>如果要接着做，建议的顺序</h2>
+  <div class="card">
+    <div class="step">
+      <div class="no">1</div>
+      <div>
+        <div class="h">打通“排班 → 闹钟”</div>
+        <div class="b">给闹钟加一个“跟随班次”的模式：创建时选择班次类型，提前 N 分钟提醒，不排班的日子自动不响；启动那个已经写好却没被启动的通知服务，并把设置里的“提前提醒”接上。</div>
+        <div class="ef">预期效果：完成度 67% → 约 80%，这是投入产出比最高的一步</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no">2</div>
+      <div>
+        <div class="h">支持一天多班次 + 真实轮班规则</div>
+        <div class="b">把“一天一条班次”改成“一天可挂多条”，首页第二班次按钮落地；自动排班加上周期规则（做二休二 / 三班两运转）与节假日跳过。</div>
+        <div class="ef">预期效果：从“日历记事本”变成真正的倒班工具；完成度 → 约 88%</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="no">3</div>
+      <div>
+        <div class="h">补上统计出口与回归测试</div>
+        <div class="b">班次明细列表 + 导出 Excel/PDF + 工作强度分析；同时清掉工程欠账：合并两套构建脚本、移除仓库里的密钥、给核心逻辑（工时口径、覆盖规则）写单元测试。</div>
+        <div class="ef">预期效果：可交付、可维护，具备上架条件</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">
+    本报告由源码通读得出，所有百分比为工程判断而非官方数据 · 基准 commit e1f9483 · 生成于 2026-09-10<br>
+    配套的可交互原型见 <code>prototype/index.html</code>
+  </p>
+
+</div>
+</body>
+</html>
