@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,8 +103,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
         }
 
         Spacer(Modifier.height(12.dp))
-        MonthOverview(shiftMap = shiftMap, types = shiftTypes)
-        Spacer(Modifier.height(12.dp))
 
         // ---- 选中日期详情 ----
         val holiday = HolidayCalendar.of(selectedDate.toKey())
@@ -174,6 +174,9 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 }
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        MonthOverview(shiftMap = shiftMap, types = shiftTypes)
     }
 
     // ---- 班次类型选择 ----
@@ -322,19 +325,21 @@ private fun ShiftRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MonthOverview(
+internal fun MonthOverview(
     shiftMap: Map<String, List<ShiftEntity>>,
     types: List<ShiftTypeEntity>
 ) {
     val all = remember(shiftMap) { shiftMap.values.flatten() }
-    Row(
+    FlowRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (types.isEmpty()) {
             Text("暂无班次类型", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

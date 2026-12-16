@@ -1,20 +1,28 @@
 package com.schedule.assistant.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import com.schedule.assistant.core.toKey
+import com.schedule.assistant.data.db.entity.ShiftEntity
+import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.BarChart
 import com.schedule.assistant.ui.components.DayCell
 import com.schedule.assistant.ui.components.DayEntry
 import com.schedule.assistant.ui.components.DonutChart
 import com.schedule.assistant.ui.components.MonthCalendar
+import com.schedule.assistant.ui.home.MonthOverview
 import com.schedule.assistant.ui.theme.ScheduleTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +79,42 @@ class UiSmokeTest {
         // 相邻月份的同一天数字会重复出现（如 9/11 与 10/11），因此用集合断言
         composeRule.onAllNodesWithText("11").assertCountEquals(2)
         composeRule.onNodeWithText("一").assertExists()
+    }
+
+    @Test
+    fun `所有班次汇总在空间不足时自动换行`() {
+        val types = (1..12).map { index ->
+            ShiftTypeEntity(
+                id = index.toLong(),
+                name = "类型$index",
+                color = 0xFF2196F3.toInt()
+            )
+        }
+        val shifts = types.map { type ->
+            ShiftEntity(
+                id = type.id,
+                date = "2026-12-16",
+                shiftTypeId = type.id
+            )
+        }
+
+        composeRule.setContent {
+            ScheduleTheme {
+                Box(Modifier.width(220.dp)) {
+                    MonthOverview(
+                        shiftMap = mapOf("2026-12-16" to shifts),
+                        types = types
+                    )
+                }
+            }
+        }
+
+        types.forEach { type ->
+            composeRule.onNodeWithText("${type.name} 1").assertExists()
+        }
+        val first = composeRule.onNodeWithText("类型1 1").getUnclippedBoundsInRoot()
+        val last = composeRule.onNodeWithText("类型12 1").getUnclippedBoundsInRoot()
+        assertTrue("班次汇总应自动换行，而不是挤在同一行", last.top > first.top)
     }
 
     @Test
