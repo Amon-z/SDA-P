@@ -92,7 +92,7 @@
 | 数据 | Room（本地数据库）+ DataStore（设置） |
 | 同步 | WebDAV（一套协议同时覆盖云盘与 NAS） |
 
-核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 72 个用例）。
+核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 75 个用例）。
 
 想自己编译：见 [docs/开发环境.md](docs/开发环境.md)。
 
@@ -100,13 +100,15 @@
 
 ## 下载与安装
 
-- **下载安装包（国内直连，推荐）**：
+- **最新版本（v1.7.2，GitHub Releases）**：
+  [SchedulingAssistant-1.7.2-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.7.2/SchedulingAssistant-1.7.2-release.apk)
+- **GitHub Releases**（源码与历史版本）：[Releases](https://github.com/Amon-z/SDA-P/releases/latest)
+- **国内直连（v1.7.1 历史版本）**：
   [SchedulingAssistant-1.7.1-release.apk](https://gitee.com/zpf666/SDA-P/releases/download/v1.7.1/SchedulingAssistant-1.7.1-release.apk)（Gitee）
-- **GitHub Releases**（源码与历史版本）：[Releases](https://github.com/leon-to-77/SDA-P/releases/latest)
 - **安装与升级说明**：[dist/安装说明.md](dist/安装说明.md)
 - **版本历史**：[CHANGELOG.md](CHANGELOG.md)
-- 覆盖安装**不会丢数据**；注意 **v1.7.1 起换用了新的签名密钥**（旧的发布密钥曾在原项目历史中被公开），
-  从更早版本升级需先导出 JSON 备份、卸载后重装再导入
+- 注意：**v1.7.2 使用了新的发布签名密钥**，与此前 v1.7.1 发布包不能直接覆盖升级；
+  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.7.2 之后的同密钥版本可正常覆盖升级。
 
 ---
 
