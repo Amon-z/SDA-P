@@ -3,6 +3,7 @@ package com.schedule.assistant.widget
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
@@ -16,6 +17,44 @@ internal enum class WeeklyWidgetLayout(val layoutRes: Int) {
 }
 
 private const val SMALL_LAYOUT_MAX_HEIGHT_DP = 180
+
+private const val THEME_MODE_LIGHT = 1
+private const val THEME_MODE_DARK = 2
+
+/** 小组件显式配色，避免桌面宿主缓存布局后无法随系统或应用内主题切换。 */
+internal enum class WeeklyWidgetTheme(
+    val rootBackgroundRes: Int,
+    val todayBackgroundRes: Int,
+    val emptySlotBackgroundRes: Int,
+    val primaryTextColorRes: Int,
+    val secondaryTextColorRes: Int
+) {
+    LIGHT(
+        rootBackgroundRes = R.drawable.widget_background_light,
+        todayBackgroundRes = R.drawable.widget_today_background_light,
+        emptySlotBackgroundRes = R.drawable.widget_slot_empty_light,
+        primaryTextColorRes = R.color.widget_text_primary_light,
+        secondaryTextColorRes = R.color.widget_text_secondary_light
+    ),
+    DARK(
+        rootBackgroundRes = R.drawable.widget_background_dark,
+        todayBackgroundRes = R.drawable.widget_today_background_dark,
+        emptySlotBackgroundRes = R.drawable.widget_slot_empty_dark,
+        primaryTextColorRes = R.color.widget_text_primary_dark,
+        secondaryTextColorRes = R.color.widget_text_secondary_dark
+    )
+}
+
+/** 与“我的 -> 主题”设置一致：0 跟随系统，1 浅色，2 深色。 */
+internal fun resolveWeeklyWidgetTheme(context: Context, themeMode: Int): WeeklyWidgetTheme {
+    val useDark = when (themeMode) {
+        THEME_MODE_LIGHT -> false
+        THEME_MODE_DARK -> true
+        else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+    }
+    return if (useDark) WeeklyWidgetTheme.DARK else WeeklyWidgetTheme.LIGHT
+}
 
 /**
  * 按小组件可用高度选择布局。
@@ -111,11 +150,19 @@ internal object WeeklyScheduleWidgetRenderer {
     fun build(
         context: Context,
         model: WeeklyScheduleModel,
-        layout: WeeklyWidgetLayout = WeeklyWidgetLayout.FULL
+        layout: WeeklyWidgetLayout = WeeklyWidgetLayout.FULL,
+        theme: WeeklyWidgetTheme = resolveWeeklyWidgetTheme(context, themeMode = 0)
     ): RemoteViews {
         val views = RemoteViews(context.packageName, layout.layoutRes)
+        val primaryTextColor = context.getColor(theme.primaryTextColorRes)
+        val secondaryTextColor = context.getColor(theme.secondaryTextColorRes)
+
+        // XML 静态背景/文字颜色只用于首次预览；桌面复用 View 时只有显式 action 会重新应用。
+        views.setInt(R.id.widget_root, "setBackgroundResource", theme.rootBackgroundRes)
         views.setTextViewText(R.id.widget_title, context.getString(R.string.weekly_widget_title))
+        views.setTextColor(R.id.widget_title, primaryTextColor)
         views.setTextViewText(R.id.widget_date_range, model.rangeLabel)
+        views.setTextColor(R.id.widget_date_range, secondaryTextColor)
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -131,12 +178,17 @@ internal object WeeklyScheduleWidgetRenderer {
         model.days.forEachIndexed { index, day ->
             val ids = dayIds[index]
             views.setTextViewText(ids.label, "周${day.weekdayLabel} ${day.dayOfMonth}")
+            views.setTextColor(ids.label, primaryTextColor)
             views.setInt(
                 ids.container,
                 "setBackgroundResource",
-                if (day.isToday) R.drawable.widget_today_background
+                if (day.isToday) theme.todayBackgroundRes
                 else R.drawable.widget_day_background
             )
+            views.setImageViewResource(ids.slot1Background, theme.emptySlotBackgroundRes)
+            views.setImageViewResource(ids.slot2Background, theme.emptySlotBackgroundRes)
+            views.setTextColor(ids.empty, secondaryTextColor)
+            views.setTextColor(ids.overflow, secondaryTextColor)
 
             val first = day.shifts.getOrNull(0)
             val second = day.shifts.getOrNull(1)

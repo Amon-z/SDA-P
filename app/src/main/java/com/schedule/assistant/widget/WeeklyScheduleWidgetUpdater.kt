@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.RemoteViews
 import com.schedule.assistant.core.toKey
+import com.schedule.assistant.data.prefs.SettingsRepository
 import com.schedule.assistant.data.repository.ShiftRepository
 import com.schedule.assistant.data.repository.ShiftTypeRepository
 import dagger.hilt.EntryPoint
@@ -17,6 +18,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -32,14 +36,15 @@ interface WidgetEntryPoint {
 /**
  * 本周排班小组件的刷新协调器。
  *
- * 观察排班与班次类型 Flow，任何增删改、周期铺排、清除、备份恢复或同步落库后都会刷新；
- * 另外由 AppWidgetProvider 在添加/缩放/30 分钟周期更新时触发。
+ * 观察排班、班次类型与主题设置 Flow，任何增删改、周期铺排、清除、备份恢复、同步落库
+ * 或深浅色设置变化后都会刷新；另外由 AppWidgetProvider 在添加/缩放/30 分钟周期更新时触发。
  */
 @Singleton
 class WeeklyScheduleWidgetUpdater @Inject constructor(
     @ApplicationContext private val context: Context,
     private val shiftRepository: ShiftRepository,
-    private val shiftTypeRepository: ShiftTypeRepository
+    private val shiftTypeRepository: ShiftTypeRepository,
+    private val settingsRepository: SettingsRepository
 ) {
     private val providerComponent = ComponentName(context, WeeklyScheduleWidgetProvider::class.java)
 
@@ -47,8 +52,9 @@ class WeeklyScheduleWidgetUpdater @Inject constructor(
         scope.launch {
             combine(
                 shiftRepository.observeAll(),
-                shiftTypeRepository.observeAll()
-            ) { _, _ -> Unit }
+                shiftTypeRepository.observeAll(),
+                settingsRepository.settings.map { it.themeMode }.distinctUntilChanged()
+            ) { _, _, _ -> Unit }
                 .conflate()
                 .collect {
                     try {
@@ -73,13 +79,15 @@ class WeeklyScheduleWidgetUpdater @Inject constructor(
         val weekShifts = shiftRepository.getBetween(weekStart.toKey(), weekEnd.toKey())
         val types = shiftTypeRepository.getAll()
         val model = WeeklyScheduleBuilder.build(today, weekShifts, types)
+        val themeMode = settingsRepository.settings.first().themeMode
+        val theme = resolveWeeklyWidgetTheme(context, themeMode)
         val viewsByLayout = mutableMapOf<WeeklyWidgetLayout, RemoteViews>()
         widgetIds.forEach { widgetId ->
             val options = optionOverrides[widgetId] ?: manager.getAppWidgetOptions(widgetId)
             val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             val layout = selectWeeklyWidgetLayout(minHeightDp)
             val views = viewsByLayout.getOrPut(layout) {
-                WeeklyScheduleWidgetRenderer.build(context, model, layout)
+                WeeklyScheduleWidgetRenderer.build(context, model, layout, theme)
             }
             manager.updateAppWidget(widgetId, views)
         }

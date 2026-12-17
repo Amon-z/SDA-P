@@ -1,6 +1,7 @@
 package com.schedule.assistant.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -216,6 +217,45 @@ class WeeklyScheduleWidgetRendererTest {
     }
 
     @Test
+    fun `小组件主题设置尊重应用内模式并跟随系统`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val lightContext = baseContext.withNightMode(dark = false)
+        val darkContext = baseContext.withNightMode(dark = true)
+
+        assertEquals(WeeklyWidgetTheme.LIGHT, resolveWeeklyWidgetTheme(lightContext, 0))
+        assertEquals(WeeklyWidgetTheme.DARK, resolveWeeklyWidgetTheme(darkContext, 0))
+        assertEquals(WeeklyWidgetTheme.LIGHT, resolveWeeklyWidgetTheme(darkContext, 1))
+        assertEquals(WeeklyWidgetTheme.DARK, resolveWeeklyWidgetTheme(lightContext, 2))
+    }
+
+    @Test
+    fun `浅色和深色主题均显式绑定背景与文字颜色且不改变班次色块`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val lightContext = baseContext.withNightMode(dark = false)
+        val darkContext = baseContext.withNightMode(dark = true)
+
+        // 显式浅色主题必须覆盖系统深色资源，显式深色主题也必须覆盖系统浅色资源。
+        assertThemeRendering(
+            context = darkContext,
+            theme = WeeklyWidgetTheme.LIGHT,
+            expectedBackground = 0xFFFFFFFF.toInt(),
+            expectedTodayBackground = 0x1F2196F3,
+            expectedEmptySlot = 0xFFF1F4F9.toInt(),
+            expectedPrimaryText = 0xDE000000.toInt(),
+            expectedSecondaryText = 0x99000000.toInt()
+        )
+        assertThemeRendering(
+            context = lightContext,
+            theme = WeeklyWidgetTheme.DARK,
+            expectedBackground = 0xFF1E1E1E.toInt(),
+            expectedTodayBackground = 0x3364B5F6,
+            expectedEmptySlot = 0xFF2D2D2D.toInt(),
+            expectedPrimaryText = 0xDEFFFFFF.toInt(),
+            expectedSecondaryText = 0x99FFFFFF.toInt()
+        )
+    }
+
+    @Test
     fun `所有预设班次颜色分别绑定且不串色`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val monday = LocalDate.of(2026, 12, 14)
@@ -262,9 +302,106 @@ class WeeklyScheduleWidgetRendererTest {
         }
     }
 
+    private fun assertThemeRendering(
+        context: Context,
+        theme: WeeklyWidgetTheme,
+        expectedBackground: Int,
+        expectedTodayBackground: Int,
+        expectedEmptySlot: Int,
+        expectedPrimaryText: Int,
+        expectedSecondaryText: Int
+    ) {
+        val monday = LocalDate.of(2026, 12, 14)
+        val days = (0..6).map { index ->
+            WidgetDay(
+                date = monday.plusDays(index.toLong()),
+                weekdayLabel = WEEKDAY_LABELS[index],
+                dayOfMonth = (14 + index).toString(),
+                shifts = if (index == 2) {
+                    listOf(WidgetShift("门诊早班", 0xFF4CAF50.toInt()))
+                } else {
+                    emptyList()
+                },
+                extraCount = if (index == 2) 1 else 0,
+                isToday = index == 2
+            )
+        }
+        val model = WeeklyScheduleModel(
+            weekStart = monday,
+            weekEnd = monday.plusDays(6),
+            rangeLabel = "12月14日 - 12月20日",
+            days = days
+        )
+        val rendered = WeeklyScheduleWidgetRenderer.build(
+            context,
+            model,
+            WeeklyWidgetLayout.FULL,
+            theme
+        ).apply(context, FrameLayout(context))
+
+        assertBackgroundColor(
+            rendered.findViewById<View>(R.id.widget_root),
+            expectedBackground
+        )
+        assertEquals(
+            expectedPrimaryText,
+            rendered.findViewById<TextView>(R.id.widget_title).currentTextColor
+        )
+        assertEquals(
+            expectedSecondaryText,
+            rendered.findViewById<TextView>(R.id.widget_date_range).currentTextColor
+        )
+        DAY_LABEL_IDS.forEach { labelId ->
+            assertEquals(
+                expectedPrimaryText,
+                rendered.findViewById<TextView>(labelId).currentTextColor
+            )
+        }
+        assertBackgroundColor(
+            rendered.findViewById<View>(R.id.widget_day_row_2),
+            expectedTodayBackground
+        )
+        assertEquals(
+            Color.TRANSPARENT,
+            (rendered.findViewById<View>(R.id.widget_day_row_0).background as GradientDrawable)
+                .color?.defaultColor
+        )
+        assertEquals(
+            expectedSecondaryText,
+            rendered.findViewById<TextView>(R.id.widget_empty_0).currentTextColor
+        )
+        assertEquals(
+            expectedSecondaryText,
+            rendered.findViewById<TextView>(R.id.widget_overflow_2).currentTextColor
+        )
+
+        val emptySlot = rendered.findViewById<ImageView>(R.id.widget_slot_1_bg_0)
+        assertSlotColor(emptySlot, expectedEmptySlot)
+
+        val shiftBackground = rendered.findViewById<ImageView>(R.id.widget_slot_1_bg_2)
+        assertSlotColor(shiftBackground, 0xFF4CAF50.toInt())
+        assertEquals(
+            Color.WHITE,
+            rendered.findViewById<TextView>(R.id.widget_slot_1_text_2).currentTextColor
+        )
+    }
+
+    private fun assertBackgroundColor(view: View, expected: Int) {
+        val drawable = view.background as GradientDrawable
+        assertEquals(expected, drawable.color?.defaultColor)
+    }
+
     private fun assertSlotColor(imageView: ImageView, expected: Int) {
         val drawable = imageView.drawable as GradientDrawable
         assertEquals(expected, drawable.color?.defaultColor)
+    }
+
+    private fun Context.withNightMode(dark: Boolean): Context {
+        val config = Configuration(resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+        return createConfigurationContext(config)
     }
 
     private fun shift(

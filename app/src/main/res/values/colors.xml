@@ -95,11 +95,23 @@
     <color name="surface_light">#FFFFFF</color>
     <color name="surface_dark">#1E1E1E</color>
 
-    <!-- 桌面小组件颜色（values-night 中有深色覆盖） -->
-    <color name="widget_background">#FFFFFFFF</color>
-    <color name="widget_stroke">#1F000000</color>
-    <color name="widget_text_primary">#DE000000</color>
-    <color name="widget_text_secondary">#99000000</color>
-    <color name="widget_today_background">#1F2196F3</color>
-    <color name="widget_slot_empty">#FFF1F4F9</color>
+    <!-- 桌面小组件颜色：
+         常规 widget_* 供初始布局/预览跟随系统深浅色；
+         widget_*_light/dark 供 RemoteViews 显式指定配色，使组件也跟随应用内主题设置。 -->
+    <color name="widget_background_light">#FFFFFFFF</color>
+    <color name="widget_background_dark">#FF1E1E1E</color>
+    <color name="widget_text_primary_light">#DE000000</color>
+    <color name="widget_text_primary_dark">#DEFFFFFF</color>
+    <color name="widget_text_secondary_light">#99000000</color>
+    <color name="widget_text_secondary_dark">#99FFFFFF</color>
+    <color name="widget_today_background_light">#1F2196F3</color>
+    <color name="widget_today_background_dark">#3364B5F6</color>
+    <color name="widget_slot_empty_light">#FFF1F4F9</color>
+    <color name="widget_slot_empty_dark">#FF2D2D2D</color>
+
+    <color name="widget_background">@color/widget_background_light</color>
+    <color name="widget_text_primary">@color/widget_text_primary_light</color>
+    <color name="widget_text_secondary">@color/widget_text_secondary_light</color>
+    <color name="widget_today_background">@color/widget_today_background_light</color>
+    <color name="widget_slot_empty">@color/widget_slot_empty_light</color>
 </resources>
