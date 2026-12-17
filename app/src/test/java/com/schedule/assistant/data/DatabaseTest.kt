@@ -5,8 +5,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.schedule.assistant.data.db.AppDatabase
 import com.schedule.assistant.data.db.entity.AlarmEntity
+import com.schedule.assistant.data.db.entity.RotationPatternEntity
 import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
+import com.schedule.assistant.data.repository.RotationPatternRepository
+import com.schedule.assistant.data.repository.ShiftTypeRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -107,5 +110,57 @@ class DatabaseTest {
 
         db.alarmDao().setEnabled(alarms.first().id, false)
         assertTrue(db.alarmDao().getAll().none { it.enabled && it.name == "早班提醒" })
+    }
+
+    @Test
+    fun `用户周期模板可以删除且不影响已排班次`() = runBlocking {
+        val typeId = db.shiftTypeDao().insert(
+            ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00")
+        )
+        db.shiftDao().insert(
+            ShiftEntity(date = "2026-09-11", shiftTypeId = typeId, startTime = "08:00", endTime = "18:00")
+        )
+        val repository = RotationPatternRepository(
+            db.rotationPatternDao(),
+            ShiftTypeRepository(db.shiftTypeDao())
+        )
+        repository.save(
+            RotationPatternEntity(
+                name = "我的模板",
+                sequence = listOf(typeId),
+                anchorDate = "2026-09-01",
+                isPreset = false
+            )
+        )
+
+        val saved = repository.getAll().single { it.name == "我的模板" }
+        repository.delete(saved)
+
+        assertTrue(repository.getAll().none { it.name == "我的模板" })
+        assertEquals(1, db.shiftDao().count())
+    }
+
+    @Test
+    fun `内置周期模板不允许删除`() = runBlocking {
+        val typeId = db.shiftTypeDao().insert(
+            ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00")
+        )
+        val repository = RotationPatternRepository(
+            db.rotationPatternDao(),
+            ShiftTypeRepository(db.shiftTypeDao())
+        )
+        repository.save(
+            RotationPatternEntity(
+                name = "内置班制",
+                sequence = listOf(typeId),
+                anchorDate = "2026-09-01",
+                isPreset = true
+            )
+        )
+
+        val saved = repository.getAll().single { it.name == "内置班制" }
+        repository.delete(saved)
+
+        assertEquals(1, repository.getAll().count { it.name == "内置班制" })
     }
 }

@@ -34,3 +34,6 @@
 
 # ---- 提醒接收器由系统通过清单反射实例化 ----
 -keep class com.schedule.assistant.receiver.** { *; }
+
+# ---- 桌面小组件由系统通过清单反射实例化 ----
+-keep class com.schedule.assistant.widget.WeeklyScheduleWidgetProvider { *; }

@@ -94,4 +94,12 @@
     <color name="background_dark">#121212</color>
     <color name="surface_light">#FFFFFF</color>
     <color name="surface_dark">#1E1E1E</color>
+
+    <!-- 桌面小组件颜色（values-night 中有深色覆盖） -->
+    <color name="widget_background">#FFFFFFFF</color>
+    <color name="widget_stroke">#1F000000</color>
+    <color name="widget_text_primary">#DE000000</color>
+    <color name="widget_text_secondary">#99000000</color>
+    <color name="widget_today_background">#1F2196F3</color>
+    <color name="widget_slot_empty">#FFF1F4F9</color>
 </resources>

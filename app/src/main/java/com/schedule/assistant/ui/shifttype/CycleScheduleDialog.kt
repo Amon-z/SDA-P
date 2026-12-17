@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.schedule.assistant.data.db.entity.RotationPatternEntity
@@ -67,10 +68,13 @@ fun CycleScheduleDialog(
         anchor: LocalDate,
         report: (CyclePlan) -> Unit
     ) -> Unit,
-    onSavePattern: (RotationPatternEntity) -> Unit
+    onSavePattern: (RotationPatternEntity) -> Unit,
+    onDeletePattern: (RotationPatternEntity) -> Unit
 ) {
     val today = remember { LocalDate.now() }
     val workTypes = remember(types) { types.filter { CycleScheduler.isWorkType(it) } }
+    val presetPatterns = remember(patterns) { patterns.filter { it.isPreset } }
+    val userPatterns = remember(patterns) { patterns.filterNot { it.isPreset } }
 
     var startText by remember { mutableStateOf(today.toString()) }
     var endText by remember { mutableStateOf(today.plusDays(59).toString()) }
@@ -79,6 +83,7 @@ fun CycleScheduleDialog(
     var patternName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var done by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<RotationPatternEntity?>(null) }
 
     val start = runCatching { LocalDate.parse(startText) }.getOrNull()
     val end = runCatching { LocalDate.parse(endText) }.getOrNull()
@@ -149,9 +154,12 @@ fun CycleScheduleDialog(
                 )
                 Spacer(Modifier.height(6.dp))
 
-                if (patterns.isNotEmpty()) {
+                // 内置班制：快捷标签，只能套用，不能删除
+                if (presetPatterns.isNotEmpty()) {
+                    Text("内置班制", fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(3.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        patterns.forEach { pattern ->
+                        presetPatterns.forEach { pattern ->
                             OutlinedButton(
                                 onClick = {
                                     sequence = pattern.sequence
@@ -172,6 +180,61 @@ fun CycleScheduleDialog(
                     }
                     Spacer(Modifier.height(6.dp))
                 }
+
+                // 用户模板：显示周期摘要，可套用或删除
+                Text("我的模板", fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(2.dp))
+                if (userPatterns.isEmpty()) {
+                    Text(
+                        "暂无自定义模板，可在下方保存当前周期。",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    userPatterns.forEach { pattern ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    pattern.name,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (sequence == pattern.sequence) FontWeight.Bold
+                                    else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${pattern.cycleLength} 天 · ${CycleScheduler.describe(pattern.sequence, types)}",
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    sequence = pattern.sequence
+                                    anchorText = startText
+                                    message = null
+                                },
+                                contentPadding = PaddingValues(horizontal = 7.dp)
+                            ) { Text("使用", fontSize = 11.sp) }
+                            TextButton(
+                                onClick = { pendingDelete = pattern },
+                                contentPadding = PaddingValues(horizontal = 7.dp)
+                            ) {
+                                Text(
+                                    "删除",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
 
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     sequence.forEachIndexed { index, id ->
@@ -346,6 +409,26 @@ fun CycleScheduleDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
     )
+
+    pendingDelete?.let { pattern ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("删除模板") },
+            text = {
+                Text("确定删除模板「${pattern.name}」吗？只删除模板，不会影响日历中已经铺排的班次。")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeletePattern(pattern)
+                    pendingDelete = null
+                    message = "已删除模板「${pattern.name}」"
+                }) { Text("确认删除") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("取消") }
+            }
+        )
+    }
 }
 
 @Composable

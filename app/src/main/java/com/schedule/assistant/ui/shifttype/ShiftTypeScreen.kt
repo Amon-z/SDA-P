@@ -202,7 +202,8 @@ fun ShiftTypeScreen(viewModel: ShiftTypeViewModel = hiltViewModel()) {
             onGenerate = { start, end, sequence, anchor, report ->
                 viewModel.generateCycle(start, end, sequence, anchor, report)
             },
-            onSavePattern = { pattern -> viewModel.savePattern(pattern) }
+            onSavePattern = { pattern -> viewModel.savePattern(pattern) },
+            onDeletePattern = { pattern -> viewModel.deletePattern(pattern) }
         )
     }
 

@@ -11,18 +11,18 @@
     <color name="white">#FFFFFFFF</color>
     <color name="gray">#FFB0B0B0</color>
     <color name="light_gray">#FF424242</color>
-    
+
     <!-- 班次类型颜色 -->
     <color name="day_shift_color">#FF81C784</color>    <!-- 更亮的绿色 -->
     <color name="night_shift_color">#FF64B5F6</color>  <!-- 更亮的蓝色 -->
     <color name="rest_day_color">#FFFFB74D</color>     <!-- 更亮的橙色 -->
     <color name="no_shift">#FF757575</color>           <!-- 深色灰色 -->
-    
+
     <!-- 文本颜色 -->
     <color name="text_primary">#DEFFFFFF</color>
     <color name="text_secondary">#99FFFFFF</color>
     <color name="text_hint">#61FFFFFF</color>
-    
+
     <!-- 背景颜色 -->
     <color name="background">#FF121212</color>
     <color name="surface">#FF1E1E1E</color>
@@ -60,4 +60,12 @@
     <color name="card_background">#FF2D2D2D</color>
     <color name="card_stroke">#FF424242</color>
     <color name="card_ripple">#1FFFFFFF</color>
-</resources> 
+
+    <!-- 桌面小组件颜色 -->
+    <color name="widget_background">#FF1E1E1E</color>
+    <color name="widget_stroke">#33FFFFFF</color>
+    <color name="widget_text_primary">#DEFFFFFF</color>
+    <color name="widget_text_secondary">#99FFFFFF</color>
+    <color name="widget_today_background">#3364B5F6</color>
+    <color name="widget_slot_empty">#FF2D2D2D</color>
+</resources>

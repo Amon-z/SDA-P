@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +41,10 @@ import java.io.File
 fun ProfileScreen(
     settings: AppSettings,
     onThemeChange: (Int) -> Unit,
+    onShowCalendarTabChange: (Boolean) -> Unit,
+    onShowShiftTypesTabChange: (Boolean) -> Unit,
+    onShowRemindersTabChange: (Boolean) -> Unit,
+    onShowStatsTabChange: (Boolean) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     var confirmClear by remember { mutableStateOf(false) }
@@ -94,6 +99,50 @@ fun ProfileScreen(
                         }
                     }
                 }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ---- 底部导航栏显示项 ----
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.padding(14.dp)) {
+                Text("底部导航栏", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "选择要在底栏显示的页面；“我的”始终显示，不能隐藏。",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                NavVisibilityRow(
+                    label = "显示日历",
+                    checked = settings.showCalendarTab,
+                    onCheckedChange = onShowCalendarTabChange
+                )
+                NavVisibilityRow(
+                    label = "显示班次",
+                    checked = settings.showShiftTypesTab,
+                    onCheckedChange = onShowShiftTypesTabChange
+                )
+                NavVisibilityRow(
+                    label = "显示提醒",
+                    checked = settings.showRemindersTab,
+                    onCheckedChange = onShowRemindersTabChange
+                )
+                NavVisibilityRow(
+                    label = "显示统计",
+                    checked = settings.showStatsTab,
+                    onCheckedChange = onShowStatsTabChange
+                )
+                Text(
+                    "隐藏“提醒”只会隐藏入口，不会关闭已经设置的班次提醒。",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -207,6 +256,21 @@ fun ProfileScreen(
                 TextButton(onClick = { confirmClear = false }) { Text("取消") }
             }
         )
+    }
+}
+
+@Composable
+private fun NavVisibilityRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

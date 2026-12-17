@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.schedule.assistant.data.repository.ShiftTypeRepository
 import com.schedule.assistant.data.repository.RotationPatternRepository
 import com.schedule.assistant.service.ReminderCoordinator
+import com.schedule.assistant.widget.WeeklyScheduleWidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,9 @@ class ScheduleApp : Application(), Configuration.Provider {
     @Inject
     lateinit var rotationPatternRepository: RotationPatternRepository
 
+    @Inject
+    lateinit var widgetUpdater: WeeklyScheduleWidgetUpdater
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
@@ -46,5 +50,7 @@ class ScheduleApp : Application(), Configuration.Provider {
         }
         // 启动提醒闭环：班表或规则一变，系统闹钟自动重排
         reminderCoordinator.start(appScope)
+        // 排班或班次类型变化后，自动刷新桌面上的本周排班小组件
+        widgetUpdater.start(appScope)
     }
 }

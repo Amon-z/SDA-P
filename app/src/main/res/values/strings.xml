@@ -457,4 +457,9 @@
     <string name="auto_schedule_failed">Failed to generate schedule</string>
     <string name="invalid_date_range">Please select a valid date range</string>
     <string name="no_shift_type_selected">Please select at least one shift type</string>
+
+    <!-- Home screen weekly schedule widget -->
+    <string name="weekly_widget_title">Weekly Schedule</string>
+    <string name="weekly_widget_description">Shows this week\'s schedule from Monday to Sunday</string>
+    <string name="weekly_widget_no_shift">—</string>
 </resources>

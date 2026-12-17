@@ -66,7 +66,7 @@
             android:enabled="true"
             android:exported="false" />
 
-        <!-- 开机 / 时间变更 / 时区变更 / 应用更新后重排提醒 -->
+        <!-- 开机 / 日期时间变更 / 时区变更 / 应用更新后重排提醒并刷新小组件 -->
         <receiver
             android:name=".receiver.BootReceiver"
             android:enabled="true"
@@ -74,9 +74,24 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <!-- 桌面小组件：显示本周周一至周日的排班 -->
+        <receiver
+            android:name=".widget.WeeklyScheduleWidgetProvider"
+            android:enabled="true"
+            android:exported="false"
+            android:label="@string/weekly_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weekly_schedule_widget_info" />
         </receiver>
 
         <!-- 导出文件分享（CSV / PDF） -->
