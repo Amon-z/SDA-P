@@ -9,6 +9,27 @@ import android.widget.RemoteViews
 import com.schedule.assistant.MainActivity
 import com.schedule.assistant.R
 
+/** 小组件布局：4×4 使用标准七行，4×2 仍保持七行并缩小字号和间距。 */
+internal enum class WeeklyWidgetLayout(val layoutRes: Int) {
+    FULL(R.layout.widget_weekly_schedule_v2),
+    SMALL(R.layout.widget_weekly_schedule_4x2)
+}
+
+private const val SMALL_LAYOUT_MAX_HEIGHT_DP = 180
+
+/**
+ * 按小组件可用高度选择布局。
+ *
+ * 桌面通常以 4×4≈250dp、4×3≈180dp、4×2≈110dp 上报尺寸；尺寸缺失时保留标准布局，
+ * 4×2 使用同样的周一到周日七行排列，仅缩小行高、间距和字号。
+ */
+internal fun selectWeeklyWidgetLayout(minHeightDp: Int): WeeklyWidgetLayout =
+    if (minHeightDp in 1 until SMALL_LAYOUT_MAX_HEIGHT_DP) {
+        WeeklyWidgetLayout.SMALL
+    } else {
+        WeeklyWidgetLayout.FULL
+    }
+
 /** 将本周排班模型绑定到 RemoteViews。独立出来便于用 Robolectric 验证布局绑定。 */
 internal object WeeklyScheduleWidgetRenderer {
 
@@ -87,8 +108,12 @@ internal object WeeklyScheduleWidgetRenderer {
         )
     )
 
-    fun build(context: Context, model: WeeklyScheduleModel): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_weekly_schedule_v2)
+    fun build(
+        context: Context,
+        model: WeeklyScheduleModel,
+        layout: WeeklyWidgetLayout = WeeklyWidgetLayout.FULL
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, layout.layoutRes)
         views.setTextViewText(R.id.widget_title, context.getString(R.string.weekly_widget_title))
         views.setTextViewText(R.id.widget_date_range, model.rangeLabel)
 

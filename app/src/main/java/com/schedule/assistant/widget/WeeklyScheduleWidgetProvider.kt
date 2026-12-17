@@ -28,17 +28,20 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
-        refresh(context)
+        refresh(context, mapOf(appWidgetId to newOptions))
     }
 
-    private fun refresh(context: Context) {
+    private fun refresh(
+        context: Context,
+        optionOverrides: Map<Int, Bundle> = emptyMap()
+    ) {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 EntryPointAccessors.fromApplication(
                     context.applicationContext,
                     WidgetEntryPoint::class.java
-                ).weeklyScheduleWidgetUpdater().updateAll()
+                ).weeklyScheduleWidgetUpdater().updateAll(optionOverrides)
             } catch (error: Throwable) {
                 Log.w(TAG, "更新本周排班小组件失败", error)
             } finally {

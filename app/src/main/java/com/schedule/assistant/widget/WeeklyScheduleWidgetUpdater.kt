@@ -3,7 +3,9 @@ package com.schedule.assistant.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
+import android.widget.RemoteViews
 import com.schedule.assistant.core.toKey
 import com.schedule.assistant.data.repository.ShiftRepository
 import com.schedule.assistant.data.repository.ShiftTypeRepository
@@ -61,7 +63,7 @@ class WeeklyScheduleWidgetUpdater @Inject constructor(
         }
     }
 
-    suspend fun updateAll() {
+    suspend fun updateAll(optionOverrides: Map<Int, Bundle> = emptyMap()) {
         val manager = AppWidgetManager.getInstance(context)
         val widgetIds = manager.getAppWidgetIds(providerComponent)
         if (widgetIds.isEmpty()) return
@@ -71,8 +73,14 @@ class WeeklyScheduleWidgetUpdater @Inject constructor(
         val weekShifts = shiftRepository.getBetween(weekStart.toKey(), weekEnd.toKey())
         val types = shiftTypeRepository.getAll()
         val model = WeeklyScheduleBuilder.build(today, weekShifts, types)
-        val views = WeeklyScheduleWidgetRenderer.build(context, model)
+        val viewsByLayout = mutableMapOf<WeeklyWidgetLayout, RemoteViews>()
         widgetIds.forEach { widgetId ->
+            val options = optionOverrides[widgetId] ?: manager.getAppWidgetOptions(widgetId)
+            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+            val layout = selectWeeklyWidgetLayout(minHeightDp)
+            val views = viewsByLayout.getOrPut(layout) {
+                WeeklyScheduleWidgetRenderer.build(context, model, layout)
+            }
             manager.updateAppWidget(widgetId, views)
         }
     }

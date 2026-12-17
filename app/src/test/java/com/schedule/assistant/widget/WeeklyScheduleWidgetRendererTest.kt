@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.schedule.assistant.R
@@ -13,6 +14,7 @@ import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -106,6 +108,114 @@ class WeeklyScheduleWidgetRendererTest {
     }
 
     @Test
+    fun `按可用高度在 4x2 七行缩小布局与标准布局之间切换`() {
+        assertEquals(WeeklyWidgetLayout.SMALL, selectWeeklyWidgetLayout(110))
+        assertEquals(WeeklyWidgetLayout.SMALL, selectWeeklyWidgetLayout(179))
+        assertEquals(WeeklyWidgetLayout.FULL, selectWeeklyWidgetLayout(180))
+        assertEquals(WeeklyWidgetLayout.FULL, selectWeeklyWidgetLayout(250))
+        assertEquals(WeeklyWidgetLayout.FULL, selectWeeklyWidgetLayout(0))
+    }
+
+    @Test
+    fun `4x2 仍按周一到周日七行横向排列并缩小行高与字号`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val today = LocalDate.of(2026, 12, 16)
+        val greenType = ShiftTypeEntity(
+            id = 1L,
+            name = "门诊早班",
+            startTime = "08:00",
+            endTime = "18:00",
+            color = 0xFF4CAF50.toInt()
+        )
+        val orangeType = ShiftTypeEntity(
+            id = 2L,
+            name = "午间班",
+            startTime = "12:00",
+            endTime = "14:00",
+            color = 0xFFFF9800.toInt()
+        )
+        val sunday = LocalDate.of(2026, 12, 20)
+        val shifts = listOf(
+            shift(today, greenType, "08:00", 1L),
+            shift(today, orangeType, "12:00", 2L),
+            shift(today, greenType, "18:00", 3L),
+            shift(sunday, orangeType, "12:00", 4L)
+        )
+        val model = WeeklyScheduleBuilder.build(today, shifts, listOf(greenType, orangeType))
+        val rendered = WeeklyScheduleWidgetRenderer.build(
+            context,
+            model,
+            WeeklyWidgetLayout.SMALL
+        ).apply(context, FrameLayout(context))
+        val standard = WeeklyScheduleWidgetRenderer.build(context, model)
+            .apply(context, FrameLayout(context))
+
+        val weekRow = requireNotNull(rendered.findViewById<LinearLayout>(R.id.widget_week_row))
+        assertEquals(LinearLayout.VERTICAL, weekRow.orientation)
+        assertEquals(7, weekRow.childCount)
+        assertEquals(
+            DAY_ROW_IDS,
+            (0 until weekRow.childCount).map { weekRow.getChildAt(it).id }
+        )
+        assertTrue(
+            rendered.findViewById<TextView>(R.id.widget_day_label_2).textSize <
+                standard.findViewById<TextView>(R.id.widget_day_label_2).textSize
+        )
+        assertEquals(
+            listOf("周一 14", "周二 15", "周三 16", "周四 17", "周五 18", "周六 19", "周日 20"),
+            DAY_LABEL_IDS.map { rendered.findViewById<TextView>(it).text.toString() }
+        )
+        assertEquals(
+            View.VISIBLE,
+            rendered.findViewById<View>(R.id.widget_empty_0).visibility
+        )
+        assertEquals(
+            View.GONE,
+            rendered.findViewById<View>(R.id.widget_slot_1_frame_0).visibility
+        )
+        assertEquals(
+            View.GONE,
+            rendered.findViewById<View>(R.id.widget_slot_2_frame_0).visibility
+        )
+        assertEquals(
+            "门诊早班",
+            rendered.findViewById<TextView>(R.id.widget_slot_1_text_2).text.toString()
+        )
+        assertEquals(
+            "午间班",
+            rendered.findViewById<TextView>(R.id.widget_slot_2_text_2).text.toString()
+        )
+        assertSlotColor(
+            rendered.findViewById(R.id.widget_slot_1_bg_2),
+            0xFF4CAF50.toInt()
+        )
+        assertSlotColor(
+            rendered.findViewById(R.id.widget_slot_2_bg_2),
+            0xFFFF9800.toInt()
+        )
+        assertEquals(
+            "+1",
+            rendered.findViewById<TextView>(R.id.widget_overflow_2).text.toString()
+        )
+        assertEquals(
+            View.VISIBLE,
+            rendered.findViewById<View>(R.id.widget_overflow_2).visibility
+        )
+        assertEquals(
+            View.VISIBLE,
+            rendered.findViewById<View>(R.id.widget_slot_1_frame_6).visibility
+        )
+        assertEquals(
+            View.GONE,
+            rendered.findViewById<View>(R.id.widget_slot_2_frame_6).visibility
+        )
+        assertEquals(
+            View.GONE,
+            rendered.findViewById<View>(R.id.widget_overflow_6).visibility
+        )
+    }
+
+    @Test
     fun `所有预设班次颜色分别绑定且不串色`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val monday = LocalDate.of(2026, 12, 14)
@@ -181,6 +291,16 @@ class WeeklyScheduleWidgetRendererTest {
             R.id.widget_day_label_4,
             R.id.widget_day_label_5,
             R.id.widget_day_label_6
+        )
+
+        val DAY_ROW_IDS = listOf(
+            R.id.widget_day_row_0,
+            R.id.widget_day_row_1,
+            R.id.widget_day_row_2,
+            R.id.widget_day_row_3,
+            R.id.widget_day_row_4,
+            R.id.widget_day_row_5,
+            R.id.widget_day_row_6
         )
 
         val DAY_SLOT_BACKGROUND_IDS = listOf(
