@@ -4,7 +4,7 @@
 
 **给倒班的人用的安卓排班 App —— 定好「N 天一轮」，日历、提醒、工时统计都跟着走**
 
-<sub>Kotlin 重写版 · v1.8.0 · 安装包 2.31 MB · Android 8.0+</sub>
+<sub>Kotlin 重写版 · v1.9.0 · 安装包 2.40 MB · Android 8.0+</sub>
 
 </div>
 
@@ -46,6 +46,13 @@
   - 想让某个班周末让位？把它的权重调低就行
 - 日历上点哪天都能单独改，改完会告诉你"这天是周六，但排了班（班次权重高于休息日）"
 
+### 🗓️ 月 / 周 / 日视图与批量编辑
+
+- **月 / 周 / 日三种视图**：左右滑动切换上一月、上一周或上一天，顶部日期切换按钮会随当前视图联动
+- **翻页不改变选中日期**：在月或周视图翻到其他周期后，下方仍展示原选中日期的班次；只有手动点日期才会改变选择
+- **批量编辑**：进入批量模式后可多选日期，统一设为某个班次或清除班次，支持全选当前周期与撤销
+- 月视图的班次颜色只改变日期背景，不改变文字颜色
+
 ### 🧩 桌面小组件与底栏自定义
 
 - **本周排班小组件**：4×4 横向 7 行，固定周一为第一天，一眼看清本周班次
@@ -53,8 +60,9 @@
 
 ### 🔔 提醒跟着班次走
 
-- 按班次类型设提前量：15 / 30 / 60 / 90 / 120 分钟
+- 按班次类型设提前量：预设选项之外，还可按天 / 小时 / 分钟自定义 1 分钟～7 天的提前量
 - 精确闹钟 + 后台兜底双保险；**开机、改时间、更新 App 后自动恢复**
+- 当前选中的提前量会明确高亮，首次引导可直接跳转到本应用的精确闹钟权限设置
 - 删掉排班不会留下"幽灵提醒"
 
 ### 📊 统计与导出
@@ -97,7 +105,7 @@
 | 数据 | Room（本地数据库）+ DataStore（设置） |
 | 同步 | WebDAV（一套协议同时覆盖云盘与 NAS） |
 
-核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 89 个用例）。
+核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 118 个用例）。
 
 想自己编译：见 [docs/开发环境.md](docs/开发环境.md)。
 
@@ -105,15 +113,15 @@
 
 ## 下载与安装
 
-- **最新版本（v1.8.0，GitHub Releases）**：
-  [SchedulingAssistant-1.8.0-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.8.0/SchedulingAssistant-1.8.0-release.apk)
+- **最新版本（v1.9.0，GitHub Releases）**：
+  [SchedulingAssistant-1.9.0-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.9.0/SchedulingAssistant-1.9.0-release.apk)
 - **GitHub Releases**（源码与历史版本）：[Releases](https://github.com/Amon-z/SDA-P/releases/latest)
 - **国内直连（v1.7.1 历史版本）**：
   [SchedulingAssistant-1.7.1-release.apk](https://gitee.com/zpf666/SDA-P/releases/download/v1.7.1/SchedulingAssistant-1.7.1-release.apk)（Gitee）
 - **安装与升级说明**：[dist/安装说明.md](dist/安装说明.md)
 - **版本历史**：[CHANGELOG.md](CHANGELOG.md)
 - 注意：**v1.7.2 起使用新的发布签名密钥**，与此前 v1.7.1 发布包不能直接覆盖升级；
-  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.8.0 与 v1.7.2 使用同一签名，可直接覆盖升级。
+  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.9.0 与 v1.7.2、v1.8.0 使用同一签名，可直接覆盖升级。
 
 ---
 
