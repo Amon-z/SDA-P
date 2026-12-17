@@ -14,6 +14,8 @@ import javax.inject.Singleton
 data class AppSettings(
     /** 0 = 跟随系统，1 = 浅色，2 = 深色 */
     val themeMode: Int = 0,
+    /** Android 12+ 是否使用系统壁纸动态取色；默认使用应用主题色 */
+    val dynamicColorEnabled: Boolean = false,
     /** 0 = 跟随系统，1 = 中文，2 = 英文 */
     val languageMode: Int = 0,
     /** 是否已经看过首次启动的权限引导 */
@@ -37,6 +39,7 @@ class SettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) {
     private val themeKey = intPreferencesKey("theme_mode")
+    private val dynamicColorKey = booleanPreferencesKey("dynamic_color_enabled")
     private val languageKey = intPreferencesKey("language_mode")
     private val guideKey = booleanPreferencesKey("guide_shown")
     private val restDaysKey = booleanPreferencesKey("rest_days_on")
@@ -49,6 +52,7 @@ class SettingsRepository @Inject constructor(
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             themeMode = prefs[themeKey] ?: 0,
+            dynamicColorEnabled = prefs[dynamicColorKey] ?: false,
             languageMode = prefs[languageKey] ?: 0,
             guideShown = prefs[guideKey] ?: false,
             restDaysOn = prefs[restDaysKey] ?: true,
@@ -62,6 +66,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setThemeMode(mode: Int) {
         dataStore.edit { it[themeKey] = mode }
+    }
+
+    suspend fun setDynamicColorEnabled(enabled: Boolean) {
+        dataStore.edit { it[dynamicColorKey] = enabled }
     }
 
     suspend fun setLanguageMode(mode: Int) {

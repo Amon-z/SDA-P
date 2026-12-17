@@ -52,4 +52,26 @@ class SettingsRepositoryTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun `动态取色缺省关闭并可开启和关闭`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val store = PreferenceDataStoreFactory.create(
+                scope = scope,
+                produceFile = { File(tempFolder.newFolder(), "dynamic_color.preferences_pb") }
+            )
+            val repository = SettingsRepository(store)
+
+            assertFalse(repository.settings.first().dynamicColorEnabled)
+
+            repository.setDynamicColorEnabled(true)
+            assertTrue(repository.settings.first().dynamicColorEnabled)
+
+            repository.setDynamicColorEnabled(false)
+            assertFalse(repository.settings.first().dynamicColorEnabled)
+        } finally {
+            scope.cancel()
+        }
+    }
 }

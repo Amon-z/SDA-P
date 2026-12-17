@@ -27,21 +27,24 @@ internal enum class WeeklyWidgetTheme(
     val todayBackgroundRes: Int,
     val emptySlotBackgroundRes: Int,
     val primaryTextColorRes: Int,
-    val secondaryTextColorRes: Int
+    val secondaryTextColorRes: Int,
+    val shiftSlotAlpha: Float
 ) {
     LIGHT(
         rootBackgroundRes = R.drawable.widget_background_light,
         todayBackgroundRes = R.drawable.widget_today_background_light,
         emptySlotBackgroundRes = R.drawable.widget_slot_empty_light,
         primaryTextColorRes = R.color.widget_text_primary_light,
-        secondaryTextColorRes = R.color.widget_text_secondary_light
+        secondaryTextColorRes = R.color.widget_text_secondary_light,
+        shiftSlotAlpha = 0.16f
     ),
     DARK(
         rootBackgroundRes = R.drawable.widget_background_dark,
         todayBackgroundRes = R.drawable.widget_today_background_dark,
         emptySlotBackgroundRes = R.drawable.widget_slot_empty_dark,
         primaryTextColorRes = R.color.widget_text_primary_dark,
-        secondaryTextColorRes = R.color.widget_text_secondary_dark
+        secondaryTextColorRes = R.color.widget_text_secondary_dark,
+        shiftSlotAlpha = 0.34f
     )
 }
 
@@ -187,6 +190,9 @@ internal object WeeklyScheduleWidgetRenderer {
             )
             views.setImageViewResource(ids.slot1Background, theme.emptySlotBackgroundRes)
             views.setImageViewResource(ids.slot2Background, theme.emptySlotBackgroundRes)
+            // 空槽位必须恢复为不透明，避免 RemoteViews 复用 View 时残留上一次班次的透明度。
+            views.setFloat(ids.slot1Background, "setAlpha", 1f)
+            views.setFloat(ids.slot2Background, "setAlpha", 1f)
             views.setTextColor(ids.empty, secondaryTextColor)
             views.setTextColor(ids.overflow, secondaryTextColor)
 
@@ -199,12 +205,28 @@ internal object WeeklyScheduleWidgetRenderer {
                 views.setViewVisibility(ids.overflow, View.GONE)
             } else {
                 views.setViewVisibility(ids.empty, View.GONE)
-                bindSlot(views, ids.slot1Frame, ids.slot1Background, ids.slot1Text, first)
+                bindSlot(
+                    views = views,
+                    frameId = ids.slot1Frame,
+                    backgroundId = ids.slot1Background,
+                    textId = ids.slot1Text,
+                    shift = first,
+                    theme = theme,
+                    textColor = primaryTextColor
+                )
 
                 if (second == null) {
                     views.setViewVisibility(ids.slot2Frame, View.GONE)
                 } else {
-                    bindSlot(views, ids.slot2Frame, ids.slot2Background, ids.slot2Text, second)
+                    bindSlot(
+                        views = views,
+                        frameId = ids.slot2Frame,
+                        backgroundId = ids.slot2Background,
+                        textId = ids.slot2Text,
+                        shift = second,
+                        theme = theme,
+                        textColor = primaryTextColor
+                    )
                 }
 
                 if (day.extraCount > 0) {
@@ -223,14 +245,17 @@ internal object WeeklyScheduleWidgetRenderer {
         frameId: Int,
         backgroundId: Int,
         textId: Int,
-        shift: WidgetShift
+        shift: WidgetShift,
+        theme: WeeklyWidgetTheme,
+        textColor: Int
     ) {
         val style = slotStyleFor(shift.color)
         views.setViewVisibility(frameId, View.VISIBLE)
         // 直接切换固定圆角的色块资源：不依赖远程 ColorFilter，圆角也不会随宽高被拉伸。
         views.setImageViewResource(backgroundId, style.drawableRes)
+        views.setFloat(backgroundId, "setAlpha", theme.shiftSlotAlpha)
         views.setTextViewText(textId, shift.label)
-        views.setTextColor(textId, contrastTextColor(style.color))
+        views.setTextColor(textId, textColor)
     }
 
     private fun slotStyleFor(color: Int): SlotStyle =
@@ -242,13 +267,5 @@ internal object WeeklyScheduleWidgetRenderer {
         val green = (Color.green(first) - Color.green(second)).toLong()
         val blue = (Color.blue(first) - Color.blue(second)).toLong()
         return red * red + green * green + blue * blue
-    }
-
-    private fun contrastTextColor(background: Int): Int {
-        val luminance = (0.299 * Color.red(background) +
-            0.587 * Color.green(background) +
-            0.114 * Color.blue(background)) / 255.0
-        // 预设色中的橙色已接近阈值，提高阈值可避免其文字被误判成黑色。
-        return if (luminance > 0.8) Color.BLACK else Color.WHITE
     }
 }

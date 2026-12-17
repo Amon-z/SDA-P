@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.schedule.assistant.core.WEEKDAY_LABELS
 import com.schedule.assistant.domain.HolidayInfo
+import com.schedule.assistant.ui.theme.isAppInDarkTheme
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -113,10 +114,11 @@ private fun DayBox(
     val shape = RoundedCornerShape(12.dp)
     val baseColor = cell.firstColor
     val isOffDay = cell.holiday?.isOffDay == true
+    val shiftBackgroundAlpha = if (isAppInDarkTheme()) 0.34f else 0.14f
     val bg = when {
         isBatchSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-        baseColor != null -> baseColor.copy(alpha = 0.14f)
+        baseColor != null -> baseColor.copy(alpha = shiftBackgroundAlpha)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val borderColor = when {

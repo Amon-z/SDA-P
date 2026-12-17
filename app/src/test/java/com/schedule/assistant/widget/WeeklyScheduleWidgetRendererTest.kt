@@ -95,8 +95,18 @@ class WeeklyScheduleWidgetRendererTest {
             0xFFFF9800.toInt()
         )
         assertEquals(
-            Color.WHITE,
+            context.getColor(R.color.widget_text_primary_light),
             rendered.findViewById<TextView>(R.id.widget_slot_2_text_2).currentTextColor
+        )
+        assertEquals(
+            0.16f,
+            rendered.findViewById<ImageView>(R.id.widget_slot_1_bg_2).alpha,
+            0.0001f
+        )
+        assertEquals(
+            1f,
+            rendered.findViewById<ImageView>(R.id.widget_slot_1_bg_0).alpha,
+            0.0001f
         )
         assertEquals(
             "+1",
@@ -229,7 +239,7 @@ class WeeklyScheduleWidgetRendererTest {
     }
 
     @Test
-    fun `浅色和深色主题均显式绑定背景与文字颜色且不改变班次色块`() {
+    fun `浅色和深色主题均显式绑定背景、文字颜色与班次透明度`() {
         val baseContext = ApplicationProvider.getApplicationContext<Context>()
         val lightContext = baseContext.withNightMode(dark = false)
         val darkContext = baseContext.withNightMode(dark = true)
@@ -242,7 +252,8 @@ class WeeklyScheduleWidgetRendererTest {
             expectedTodayBackground = 0x1F2196F3,
             expectedEmptySlot = 0xFFF1F4F9.toInt(),
             expectedPrimaryText = 0xDE000000.toInt(),
-            expectedSecondaryText = 0x99000000.toInt()
+            expectedSecondaryText = 0x99000000.toInt(),
+            expectedShiftSlotAlpha = 0.16f
         )
         assertThemeRendering(
             context = lightContext,
@@ -251,7 +262,8 @@ class WeeklyScheduleWidgetRendererTest {
             expectedTodayBackground = 0x3364B5F6,
             expectedEmptySlot = 0xFF2D2D2D.toInt(),
             expectedPrimaryText = 0xDEFFFFFF.toInt(),
-            expectedSecondaryText = 0x99FFFFFF.toInt()
+            expectedSecondaryText = 0x99FFFFFF.toInt(),
+            expectedShiftSlotAlpha = 0.34f
         )
     }
 
@@ -297,6 +309,8 @@ class WeeklyScheduleWidgetRendererTest {
 
             assertSlotColor(first, palette[dayIndex % palette.size])
             assertSlotColor(second, palette[(dayIndex + 1) % palette.size])
+            assertEquals(0.16f, first.alpha, 0.0001f)
+            assertEquals(0.16f, second.alpha, 0.0001f)
             assertNull(first.colorFilter)
             assertNull(second.colorFilter)
         }
@@ -309,7 +323,8 @@ class WeeklyScheduleWidgetRendererTest {
         expectedTodayBackground: Int,
         expectedEmptySlot: Int,
         expectedPrimaryText: Int,
-        expectedSecondaryText: Int
+        expectedSecondaryText: Int,
+        expectedShiftSlotAlpha: Float
     ) {
         val monday = LocalDate.of(2026, 12, 14)
         val days = (0..6).map { index ->
@@ -377,11 +392,13 @@ class WeeklyScheduleWidgetRendererTest {
 
         val emptySlot = rendered.findViewById<ImageView>(R.id.widget_slot_1_bg_0)
         assertSlotColor(emptySlot, expectedEmptySlot)
+        assertEquals(1f, emptySlot.alpha, 0.0001f)
 
         val shiftBackground = rendered.findViewById<ImageView>(R.id.widget_slot_1_bg_2)
         assertSlotColor(shiftBackground, 0xFF4CAF50.toInt())
+        assertEquals(expectedShiftSlotAlpha, shiftBackground.alpha, 0.0001f)
         assertEquals(
-            Color.WHITE,
+            expectedPrimaryText,
             rendered.findViewById<TextView>(R.id.widget_slot_1_text_2).currentTextColor
         )
     }

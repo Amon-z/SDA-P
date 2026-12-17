@@ -3,6 +3,7 @@ package com.schedule.assistant.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
@@ -180,6 +181,16 @@ class UiSmokeTest {
             }
         }
         composeRule.onNodeWithText("1").assertExists()
+    }
+
+    @Test
+    fun `Android 12 动态取色主题可正常渲染`() {
+        composeRule.setContent {
+            ScheduleTheme(themeMode = 1, dynamicColor = true) {
+                Text("动态主题")
+            }
+        }
+        composeRule.onNodeWithText("动态主题").assertExists()
     }
 
     @Test

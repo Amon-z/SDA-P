@@ -58,7 +58,10 @@ internal fun visibleTabs(settings: AppSettings): List<Tab> = Tab.entries.filter 
 fun AppRoot(viewModel: RootViewModel = hiltViewModel()) {
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
 
-    ScheduleTheme(themeMode = settingsState?.themeMode ?: 0) {
+    ScheduleTheme(
+        themeMode = settingsState?.themeMode ?: 0,
+        dynamicColor = settingsState?.dynamicColorEnabled ?: false
+    ) {
         // DataStore 读取完成后再决定初始页，避免隐藏「日历」后仍先闪到日历页
         val settings = settingsState
         if (settings != null) {
@@ -124,6 +127,7 @@ private fun AppContent(
                     Tab.Profile -> ProfileScreen(
                         settings = settings,
                         onThemeChange = viewModel::setThemeMode,
+                        onDynamicColorChange = viewModel::setDynamicColorEnabled,
                         onShowCalendarTabChange = viewModel::setShowCalendarTab,
                         onShowShiftTypesTabChange = viewModel::setShowShiftTypesTab,
                         onShowRemindersTabChange = viewModel::setShowRemindersTab,

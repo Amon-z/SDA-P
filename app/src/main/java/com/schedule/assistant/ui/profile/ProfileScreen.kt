@@ -1,5 +1,7 @@
 package com.schedule.assistant.ui.profile
 
+import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +31,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +45,7 @@ import java.io.File
 fun ProfileScreen(
     settings: AppSettings,
     onThemeChange: (Int) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
     onShowCalendarTabChange: (Boolean) -> Unit,
     onShowShiftTypesTabChange: (Boolean) -> Unit,
     onShowRemindersTabChange: (Boolean) -> Unit,
@@ -49,6 +54,7 @@ fun ProfileScreen(
 ) {
     var confirmClear by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val dynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val message by viewModel.message.collectAsStateWithLifecycle()
     val syncSettings by viewModel.syncSettings.collectAsStateWithLifecycle()
     val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
@@ -87,17 +93,52 @@ fun ProfileScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0 to "跟随系统", 1 to "浅色", 2 to "深色").forEach { (mode, label) ->
+                        val selected = settings.themeMode == mode
                         OutlinedButton(
                             onClick = { onThemeChange(mode) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outline
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (selected) MaterialTheme.colorScheme.primary
+                                else Color.Transparent,
+                                contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface
+                            )
                         ) {
                             Text(
                                 label,
                                 fontSize = 12.sp,
-                                fontWeight = if (settings.themeMode == mode) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
                         }
                     }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("动态取色", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            if (dynamicColorSupported) {
+                                "使用系统壁纸配色；关闭后使用默认主题色"
+                            } else {
+                                "需要 Android 12 及以上，当前使用默认主题色"
+                            },
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings.dynamicColorEnabled && dynamicColorSupported,
+                        onCheckedChange = onDynamicColorChange,
+                        enabled = dynamicColorSupported
+                    )
                 }
             }
         }

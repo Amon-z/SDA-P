@@ -22,6 +22,9 @@ class RootViewModel @Inject constructor(
 
     fun setThemeMode(mode: Int) = viewModelScope.launch { settingsRepository.setThemeMode(mode) }
 
+    fun setDynamicColorEnabled(enabled: Boolean) =
+        viewModelScope.launch { settingsRepository.setDynamicColorEnabled(enabled) }
+
     fun setLanguageMode(mode: Int) = viewModelScope.launch { settingsRepository.setLanguageMode(mode) }
 
     fun markGuideShown() = viewModelScope.launch { settingsRepository.setGuideShown(true) }

@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +48,7 @@ import com.schedule.assistant.domain.HolidayCalendar
 import com.schedule.assistant.ui.components.DayCell
 import com.schedule.assistant.ui.components.DayEntry
 import com.schedule.assistant.ui.components.MonthCalendar
+import com.schedule.assistant.ui.theme.isAppInDarkTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -210,6 +210,9 @@ private fun WeekCalendar(
     modifier: Modifier = Modifier
 ) {
     val today = remember { LocalDate.now() }
+    val isDark = isAppInDarkTheme()
+    val shiftBackgroundAlpha = if (isDark) 0.34f else 0.16f
+    val shiftBorderAlpha = if (isDark) 0.82f else 0.55f
 
     Card(
         modifier = modifier,
@@ -312,7 +315,12 @@ private fun WeekCalendar(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(color)
+                                        .background(color.copy(alpha = shiftBackgroundAlpha))
+                                        .border(
+                                            1.dp,
+                                            color.copy(alpha = shiftBorderAlpha),
+                                            RoundedCornerShape(8.dp)
+                                        )
                                         .padding(horizontal = 6.dp, vertical = 5.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -320,7 +328,7 @@ private fun WeekCalendar(
                                         text = label,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = contrastingTextColor(color),
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -373,6 +381,9 @@ private fun DayCalendar(
         )
     }
     val shape = RoundedCornerShape(12.dp)
+    val isDark = isAppInDarkTheme()
+    val shiftBackgroundAlpha = if (isDark) 0.34f else 0.16f
+    val shiftBorderAlpha = if (isDark) 0.82f else 0.55f
 
     Card(
         modifier = modifier
@@ -463,8 +474,8 @@ private fun DayCalendar(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(color.copy(alpha = 0.16f))
-                                .border(1.dp, color.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                                .background(color.copy(alpha = shiftBackgroundAlpha))
+                                .border(1.dp, color.copy(alpha = shiftBorderAlpha), RoundedCornerShape(10.dp))
                                 .padding(horizontal = 9.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -491,6 +502,3 @@ private fun DayCalendar(
 
 private fun sortableStartTime(startTime: String): String =
     if (startTime.isBlank() || startTime == "-") "99:99" else startTime
-
-private fun contrastingTextColor(background: Color): Color =
-    if (background.luminance() > 0.68f) Color.Black else Color.White
