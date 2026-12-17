@@ -4,7 +4,7 @@
 
 **给倒班的人用的安卓排班 App —— 定好「N 天一轮」，日历、提醒、工时统计都跟着走**
 
-<sub>Kotlin 重写版 · v1.7.0 · 安装包 2.36 MB · Android 8.0+</sub>
+<sub>Kotlin 重写版 · v1.8.0 · 安装包 2.31 MB · Android 8.0+</sub>
 
 </div>
 
@@ -45,6 +45,11 @@
   - 默认排班权重 2 > 休息日 1 → 排班盖过周末
   - 想让某个班周末让位？把它的权重调低就行
 - 日历上点哪天都能单独改，改完会告诉你"这天是周六，但排了班（班次权重高于休息日）"
+
+### 🧩 桌面小组件与底栏自定义
+
+- **本周排班小组件**：4×4 横向 7 行，固定周一为第一天，一眼看清本周班次
+- **底部导航栏自定义**：「我的 → 底部导航栏」可分别开启或关闭日历、班次、提醒、统计入口；「我的」始终显示，默认全部显示
 
 ### 🔔 提醒跟着班次走
 
@@ -92,7 +97,7 @@
 | 数据 | Room（本地数据库）+ DataStore（设置） |
 | 同步 | WebDAV（一套协议同时覆盖云盘与 NAS） |
 
-核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 75 个用例）。
+核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 89 个用例）。
 
 想自己编译：见 [docs/开发环境.md](docs/开发环境.md)。
 
@@ -100,15 +105,15 @@
 
 ## 下载与安装
 
-- **最新版本（v1.7.2，GitHub Releases）**：
-  [SchedulingAssistant-1.7.2-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.7.2/SchedulingAssistant-1.7.2-release.apk)
+- **最新版本（v1.8.0，GitHub Releases）**：
+  [SchedulingAssistant-1.8.0-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.8.0/SchedulingAssistant-1.8.0-release.apk)
 - **GitHub Releases**（源码与历史版本）：[Releases](https://github.com/Amon-z/SDA-P/releases/latest)
 - **国内直连（v1.7.1 历史版本）**：
   [SchedulingAssistant-1.7.1-release.apk](https://gitee.com/zpf666/SDA-P/releases/download/v1.7.1/SchedulingAssistant-1.7.1-release.apk)（Gitee）
 - **安装与升级说明**：[dist/安装说明.md](dist/安装说明.md)
 - **版本历史**：[CHANGELOG.md](CHANGELOG.md)
-- 注意：**v1.7.2 使用了新的发布签名密钥**，与此前 v1.7.1 发布包不能直接覆盖升级；
-  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.7.2 之后的同密钥版本可正常覆盖升级。
+- 注意：**v1.7.2 起使用新的发布签名密钥**，与此前 v1.7.1 发布包不能直接覆盖升级；
+  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.8.0 与 v1.7.2 使用同一签名，可直接覆盖升级。
 
 ---
 
