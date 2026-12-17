@@ -50,6 +50,8 @@ class ReminderViewModel @Inject constructor(
     private val _exactAlarmAllowed = MutableStateFlow(true)
     val exactAlarmAllowed: StateFlow<Boolean> = _exactAlarmAllowed.asStateFlow()
 
+    private var exactPermissionInitialized = false
+
     init {
         refresh()
         // 规则变化后立即刷新预览（协调器会同时在后台重排系统闹钟）
@@ -60,10 +62,18 @@ class ReminderViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            val allowed = scheduler.canScheduleExact()
+            val permissionChanged = exactPermissionInitialized && allowed != _exactAlarmAllowed.value
+            exactPermissionInitialized = true
+            _exactAlarmAllowed.value = allowed
+            // 用户从系统设置返回并授权/撤回后，立即重排系统闹钟以切换精确/降级模式。
+            if (permissionChanged) coordinator.rescheduleNow()
             _upcoming.value = coordinator.upcoming(days = 14)
-            _exactAlarmAllowed.value = scheduler.canScheduleExact()
         }
     }
+
+    /** 页面回到前台时刷新权限与预览，保证从设置页返回后状态立即更新。 */
+    fun onResume() = refresh()
 
     /** 保存某个班次类型的提醒规则 */
     fun setRule(shiftTypeId: Long, leadMinutes: Int, enabled: Boolean) {

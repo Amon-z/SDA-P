@@ -9,6 +9,7 @@ import com.schedule.assistant.data.db.entity.RotationPatternEntity
 import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import com.schedule.assistant.data.repository.RotationPatternRepository
+import com.schedule.assistant.data.repository.ShiftRepository
 import com.schedule.assistant.data.repository.ShiftTypeRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -21,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /**
  * 数据库运行时验证：在没有真机/模拟器的情况下，用 Robolectric 跑真实的 Room + SQLite，
@@ -162,5 +164,107 @@ class DatabaseTest {
         repository.delete(saved)
 
         assertEquals(1, repository.getAll().count { it.name == "内置班制" })
+    }
+
+    @Test
+    fun `批量设置和撤销只影响选中日期并恢复原记录`() = runBlocking {
+        val morningId = db.shiftTypeDao().insert(
+            ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00")
+        )
+        val nightId = db.shiftTypeDao().insert(
+            ShiftTypeEntity(name = "夜班", startTime = "20:00", endTime = "08:00")
+        )
+        val nightType = db.shiftTypeDao().getById(nightId)!!
+        val keepId = db.shiftDao().insert(
+            ShiftEntity(
+                date = "2026-09-10",
+                shiftTypeId = morningId,
+                startTime = "08:00",
+                endTime = "18:00",
+                note = "保留"
+            )
+        )
+        db.shiftDao().insertAll(
+            listOf(
+                ShiftEntity(
+                    date = "2026-09-11",
+                    shiftTypeId = morningId,
+                    startTime = "08:00",
+                    endTime = "18:00",
+                    note = "第一天"
+                ),
+                ShiftEntity(
+                    date = "2026-09-11",
+                    shiftTypeId = nightId,
+                    startTime = "20:00",
+                    endTime = "08:00",
+                    note = "同一天第二条"
+                ),
+                ShiftEntity(
+                    date = "2026-09-12",
+                    shiftTypeId = morningId,
+                    startTime = "08:00",
+                    endTime = "18:00",
+                    note = "第二天"
+                )
+            )
+        )
+
+        val repository = ShiftRepository(db.shiftDao())
+        val selected = setOf("2026-09-11", "2026-09-12")
+        val before = repository.getByDates(selected)
+        assertEquals(3, before.size)
+
+        repository.setShiftOnDates(selected, nightType)
+        val changed = repository.getByDates(selected)
+        assertEquals(2, changed.size)
+        assertTrue(changed.all { it.shiftTypeId == nightId && it.note.isEmpty() })
+        assertEquals("保留", repository.getByDate("2026-09-10").single().note)
+
+        // 撤销时恢复原主键和备注，且不触碰未选中的日期。
+        repository.replaceDates(selected, before)
+        assertEquals(before, repository.getByDates(selected))
+        val untouched = repository.getByDate("2026-09-10").single()
+        assertEquals(keepId, untouched.id)
+        assertEquals("保留", untouched.note)
+    }
+
+    @Test
+    fun `批量清除只删除选中日期的全部班次`() = runBlocking {
+        val typeId = db.shiftTypeDao().insert(
+            ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00")
+        )
+        listOf("2026-09-11", "2026-09-12", "2026-09-13").forEach { date ->
+            db.shiftDao().insert(
+                ShiftEntity(date = date, shiftTypeId = typeId, startTime = "08:00", endTime = "18:00")
+            )
+        }
+        val repository = ShiftRepository(db.shiftDao())
+
+        repository.clearDates(listOf("2026-09-11", "2026-09-13"))
+
+        assertTrue(repository.getByDate("2026-09-11").isEmpty())
+        assertTrue(repository.getByDate("2026-09-13").isEmpty())
+        assertEquals(1, repository.getByDate("2026-09-12").size)
+    }
+
+    @Test
+    fun `超过 SQLite 绑定参数上限的离散日期也会分批处理`() = runBlocking {
+        val typeId = db.shiftTypeDao().insert(
+            ShiftTypeEntity(name = "早班", startTime = "08:00", endTime = "18:00")
+        )
+        val dates = (0 until 510).map { offset ->
+            LocalDate.of(2026, 1, 1).plusDays(offset.toLong()).toString()
+        }
+        db.shiftDao().insertAll(
+            dates.map { date ->
+                ShiftEntity(date = date, shiftTypeId = typeId, startTime = "08:00", endTime = "18:00")
+            }
+        )
+        val repository = ShiftRepository(db.shiftDao())
+
+        assertEquals(510, repository.getByDates(dates).size)
+        repository.clearDates(dates)
+        assertEquals(0, db.shiftDao().count())
     }
 }

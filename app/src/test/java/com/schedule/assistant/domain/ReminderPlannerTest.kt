@@ -149,6 +149,89 @@ class ReminderPlannerTest {
     }
 
     @Test
+    fun `提前一天可以在前一天触发提醒`() {
+        val plan = ReminderPlanner.plan(
+            shifts = listOf(shift("2026-09-12", 1, "08:00", "18:00")),
+            types = types,
+            rules = mapOf(1L to ReminderRuleEntity(shiftTypeId = 1, leadMinutes = 1440)),
+            from = LocalDate.parse("2026-09-11"),
+            days = 2,
+            nowMillis = millis("2026-09-10", "12:00"),
+            zone = zone
+        )
+        assertEquals(1, plan.size)
+        val local = java.time.Instant.ofEpochMilli(plan[0].triggerAtMillis).atZone(zone)
+        assertEquals(LocalDate.parse("2026-09-11"), local.toLocalDate())
+        assertEquals("08:00", local.toLocalTime().toString().take(5))
+    }
+
+    @Test
+    fun `提前一天三小时可以按自定义提前量触发`() {
+        val plan = ReminderPlanner.plan(
+            shifts = listOf(shift("2026-09-12", 1, "08:00", "18:00")),
+            types = types,
+            rules = mapOf(1L to ReminderRuleEntity(shiftTypeId = 1, leadMinutes = 1620)),
+            from = LocalDate.parse("2026-09-11"),
+            days = 2,
+            nowMillis = millis("2026-09-10", "12:00"),
+            zone = zone
+        )
+        assertEquals(1, plan.size)
+        val local = java.time.Instant.ofEpochMilli(plan[0].triggerAtMillis).atZone(zone)
+        assertEquals(LocalDate.parse("2026-09-11"), local.toLocalDate())
+        assertEquals("05:00", local.toLocalTime().toString().take(5))
+    }
+
+    @Test
+    fun `跨月提醒按实际触发时间排入计划`() {
+        val plan = ReminderPlanner.plan(
+            shifts = listOf(shift("2026-10-01", 1, "00:30", "08:30")),
+            types = types,
+            rules = mapOf(1L to ReminderRuleEntity(shiftTypeId = 1, leadMinutes = 60)),
+            from = LocalDate.parse("2026-09-30"),
+            days = 2,
+            nowMillis = millis("2026-09-29", "12:00"),
+            zone = zone
+        )
+        assertEquals(1, plan.size)
+        val local = java.time.Instant.ofEpochMilli(plan[0].triggerAtMillis).atZone(zone)
+        assertEquals(LocalDate.parse("2026-09-30"), local.toLocalDate())
+        assertEquals("23:30", local.toLocalTime().toString().take(5))
+    }
+
+    @Test
+    fun `班次日期在窗口外但提前触发时刻在窗口内时仍会提醒`() {
+        // 窗口是 [9/11, 9/18)，这条班次在 9/18；提前一天后实际触发于 9/17，仍在窗口内。
+        val plan = ReminderPlanner.plan(
+            shifts = listOf(shift("2026-09-18", 1, "12:00", "18:00")),
+            types = types,
+            rules = mapOf(1L to ReminderRuleEntity(shiftTypeId = 1, leadMinutes = 1440)),
+            from = LocalDate.parse("2026-09-11"),
+            days = 7,
+            nowMillis = millis("2026-09-11", "00:00"),
+            zone = zone
+        )
+        assertEquals(1, plan.size)
+        val local = java.time.Instant.ofEpochMilli(plan[0].triggerAtMillis).atZone(zone)
+        assertEquals(LocalDate.parse("2026-09-17"), local.toLocalDate())
+        assertEquals("12:00", local.toLocalTime().toString().take(5))
+    }
+
+    @Test
+    fun `触发时刻落在窗口之外的班次会被过滤`() {
+        val plan = ReminderPlanner.plan(
+            shifts = listOf(shift("2026-09-18", 1, "12:00", "18:00")),
+            types = types,
+            rules = mapOf(1L to ReminderRuleEntity(shiftTypeId = 1, leadMinutes = 30)),
+            from = LocalDate.parse("2026-09-11"),
+            days = 7,
+            nowMillis = millis("2026-09-11", "00:00"),
+            zone = zone
+        )
+        assertTrue(plan.isEmpty())
+    }
+
+    @Test
     fun `requestCode 对同一条提醒稳定、不同排班不冲突`() {
         val a = com.schedule.assistant.service.ReminderScheduler.requestCodeOf(101L)
         val b = com.schedule.assistant.service.ReminderScheduler.requestCodeOf(101L)

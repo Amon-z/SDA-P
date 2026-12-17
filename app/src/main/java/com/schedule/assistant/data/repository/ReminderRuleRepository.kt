@@ -2,6 +2,7 @@ package com.schedule.assistant.data.repository
 
 import com.schedule.assistant.data.db.dao.ReminderRuleDao
 import com.schedule.assistant.data.db.entity.ReminderRuleEntity
+import com.schedule.assistant.domain.ReminderLeadTime
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +22,7 @@ class ReminderRuleRepository @Inject constructor(
             ReminderRuleEntity(
                 id = existing?.id ?: 0,
                 shiftTypeId = shiftTypeId,
-                leadMinutes = leadMinutes.coerceIn(0, 24 * 60),
+                leadMinutes = ReminderLeadTime.clamp(leadMinutes),
                 enabled = enabled,
                 vibrate = vibrate,
                 updatedAt = System.currentTimeMillis()

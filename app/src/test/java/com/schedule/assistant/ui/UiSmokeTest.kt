@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +23,7 @@ import com.schedule.assistant.ui.components.DayEntry
 import com.schedule.assistant.ui.components.DonutChart
 import com.schedule.assistant.ui.components.MonthCalendar
 import com.schedule.assistant.ui.home.MonthOverview
+import com.schedule.assistant.ui.reminder.LeadTimeSelector
 import com.schedule.assistant.ui.theme.ScheduleTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -177,5 +180,42 @@ class UiSmokeTest {
             }
         }
         composeRule.onNodeWithText("1").assertExists()
+    }
+
+    @Test
+    fun `提醒提前量当前预设项具有选中状态`() {
+        composeRule.setContent {
+            ScheduleTheme {
+                Box(Modifier.width(340.dp)) {
+                    LeadTimeSelector(
+                        leadMinutes = 10,
+                        onSelect = {},
+                        onCustomClick = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("10 分钟").assertIsSelected()
+        composeRule.onNodeWithText("15 分钟").assertIsNotSelected()
+        composeRule.onNodeWithText("自定义").assertIsNotSelected()
+    }
+
+    @Test
+    fun `自定义提前量格式化显示并保持选中`() {
+        composeRule.setContent {
+            ScheduleTheme {
+                Box(Modifier.width(340.dp)) {
+                    LeadTimeSelector(
+                        leadMinutes = 1500,
+                        onSelect = {},
+                        onCustomClick = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("自定义 · 1 天 1 小时").assertIsSelected()
+        composeRule.onNodeWithText("1 天").assertIsNotSelected()
     }
 }

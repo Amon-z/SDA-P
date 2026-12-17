@@ -1,13 +1,9 @@
 package com.schedule.assistant.ui
 
 import android.Manifest
-import android.app.AlarmManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -22,6 +18,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.schedule.assistant.core.ExactAlarmPermission
 
 /**
  * 首次启动引导：把"提醒要能响"所依赖的三件事一次说清楚。
@@ -39,10 +44,25 @@ fun FirstRunGuideDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var notificationGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
+    var exactAlarmGranted by remember { mutableStateOf(ExactAlarmPermission.canScheduleExact(context)) }
+
+    // 从系统设置返回时重新检查：用户刚授权后，引导页上的状态应立即变为已完成。
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationGranted = hasNotificationPermission(context)
+                exactAlarmGranted = ExactAlarmPermission.canScheduleExact(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* 结果不影响后续步骤 */ }
+    ) { granted -> notificationGranted = granted }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -63,12 +83,12 @@ fun FirstRunGuideDialog(
                         "Android 13+ 需要通知权限，否则提醒会被系统静默拦截"
                     else "让提醒能弹出通知",
                     actionLabel = "去允许",
-                    done = hasNotificationPermission(context),
+                    done = notificationGranted,
                     onAction = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
-                            openAppSettings(context)
+                            ExactAlarmPermission.openAppDetails(context)
                         }
                     }
                 )
@@ -78,18 +98,12 @@ fun FirstRunGuideDialog(
                     index = "2",
                     title = "允许「闹钟和提醒」",
                     desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                        "Android 12+ 需要单独授予精确闹钟权限，否则提醒可能偏差几分钟"
+                        "Android 12+ 需要单独授予精确闹钟权限；若没直接进入本应用，请到「应用 → 特殊应用权限 → 闹钟和提醒 → 排班助手」中开启"
                     else "当前系统版本无需额外授权",
                     actionLabel = "去设置",
-                    done = hasExactAlarmPermission(context),
+                    done = exactAlarmGranted,
                     onAction = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            context.startActivity(
-                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                            )
-                        } else {
-                            openAppSettings(context)
-                        }
+                        ExactAlarmPermission.openSettings(context)
                     }
                 )
 
@@ -100,7 +114,7 @@ fun FirstRunGuideDialog(
                     desc = "国产系统可能清理后台导致提醒不响，可在电池设置里允许后台运行",
                     actionLabel = "应用设置",
                     done = false,
-                    onAction = { openAppSettings(context) }
+                    onAction = { ExactAlarmPermission.openAppDetails(context) }
                 )
             }
         },
@@ -139,18 +153,3 @@ private fun hasNotificationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
     } else true
-
-private fun hasExactAlarmPermission(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-    val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return true
-    return manager.canScheduleExactAlarms()
-}
-
-private fun openAppSettings(context: Context) {
-    context.startActivity(
-        Intent(
-            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", context.packageName, null)
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    )
-}

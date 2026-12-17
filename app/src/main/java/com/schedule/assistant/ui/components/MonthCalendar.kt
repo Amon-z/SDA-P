@@ -55,6 +55,8 @@ fun MonthCalendar(
     cells: List<DayCell>,
     selectedDate: LocalDate?,
     onSelect: (LocalDate) -> Unit,
+    batchSelectedDates: Set<LocalDate> = emptySet(),
+    selectionMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val today = remember { LocalDate.now() }
@@ -86,7 +88,9 @@ fun MonthCalendar(
                     DayBox(
                         cell = cell,
                         isToday = cell.date == today,
-                        isSelected = cell.date == selectedDate,
+                        isSelected = !selectionMode && cell.date == selectedDate,
+                        isBatchSelected = cell.date in batchSelectedDates,
+                        selectionMode = selectionMode,
                         onClick = { onSelect(cell.date) },
                         modifier = Modifier.weight(1f)
                     )
@@ -101,6 +105,8 @@ private fun DayBox(
     cell: DayCell,
     isToday: Boolean,
     isSelected: Boolean,
+    isBatchSelected: Boolean,
+    selectionMode: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -108,18 +114,19 @@ private fun DayBox(
     val baseColor = cell.firstColor
     val isOffDay = cell.holiday?.isOffDay == true
     val bg = when {
+        isBatchSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
         baseColor != null -> baseColor.copy(alpha = 0.14f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val borderColor = when {
+        isBatchSelected -> MaterialTheme.colorScheme.primary
         isSelected -> MaterialTheme.colorScheme.primary
         isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         else -> Color.Transparent
     }
     val textColor = when {
         !cell.inMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-        baseColor != null -> baseColor
         // 节假日按中式日历习惯显示为红色
         isOffDay -> Color(0xFFE53935)
         else -> MaterialTheme.colorScheme.onSurface
@@ -130,7 +137,7 @@ private fun DayBox(
             .aspectRatio(1f)
             .clip(shape)
             .background(bg)
-            .border(1.5.dp, borderColor, shape)
+            .border(if (isBatchSelected) 2.dp else 1.5.dp, borderColor, shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -177,6 +184,18 @@ private fun DayBox(
                     }
                 }
             }
+        }
+        if (selectionMode && isBatchSelected) {
+            Text(
+                text = "✓",
+                fontSize = 9.sp,
+                lineHeight = 9.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 2.dp, start = 3.dp)
+            )
         }
         // 右上角标记：休 = 法定节假日，班 = 调休上班日
         if (cell.holiday != null) {

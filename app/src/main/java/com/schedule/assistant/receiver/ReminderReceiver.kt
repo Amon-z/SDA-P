@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.schedule.assistant.MainActivity
 import com.schedule.assistant.R
+import com.schedule.assistant.domain.ReminderLeadTime
 
 /**
  * 班次提醒的接收器：到点时弹通知，内容形如「早班 08:00 开始 · 还有 60 分钟」。
@@ -38,7 +39,12 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val title = context.getString(R.string.reminder_notification_title)
         val text = if (leadMinutes > 0) {
-            context.getString(R.string.reminder_notification_text, typeName, startTime, leadMinutes)
+            context.getString(
+                R.string.reminder_notification_text,
+                typeName,
+                startTime,
+                ReminderLeadTime.format(leadMinutes)
+            )
         } else {
             context.getString(R.string.reminder_notification_text_now, typeName, startTime)
         }

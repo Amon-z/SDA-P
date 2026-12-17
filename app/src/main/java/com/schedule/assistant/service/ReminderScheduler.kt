@@ -4,8 +4,8 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.AlarmManagerCompat
+import com.schedule.assistant.core.ExactAlarmPermission
 import com.schedule.assistant.data.prefs.ScheduledReminderStore
 import com.schedule.assistant.domain.ReminderOccurrence
 import com.schedule.assistant.receiver.ReminderReceiver
@@ -28,14 +28,7 @@ class ReminderScheduler @Inject constructor(
         context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
 
     /** Android 12+ 是否已授予"精确闹钟"权限 */
-    fun canScheduleExact(): Boolean {
-        val am = alarmManager ?: return false
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            am.canScheduleExactAlarms()
-        } else {
-            true
-        }
-    }
+    fun canScheduleExact(): Boolean = ExactAlarmPermission.canScheduleExact(context)
 
     /**
      * 用新的提醒计划整体替换系统里已有的提醒：先取消上一批，再写入这一批，避免残留。
