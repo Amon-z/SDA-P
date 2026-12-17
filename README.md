@@ -4,7 +4,7 @@
 
 **给倒班的人用的安卓排班 App —— 定好「N 天一轮」，日历、提醒、工时统计都跟着走**
 
-<sub>Kotlin 重写版 · v1.9.0 · 安装包 2.40 MB · Android 8.0+</sub>
+<sub>Kotlin 重写版 · v1.10.0 · 安装包 2.42 MB · Android 8.0+</sub>
 
 </div>
 
@@ -55,7 +55,8 @@
 
 ### 🧩 桌面小组件与底栏自定义
 
-- **本周排班小组件**：4×4 横向 7 行，固定周一为第一天，一眼看清本周班次
+- **本周排班小组件**：支持 4×4 与最低 4×2 尺寸，始终按周一至周日 7 行横向排列；4×2 自动压缩行高和字号，保持班次可读
+- **小组件主题适配**：跟随系统或应用内浅色 / 深色设置即时刷新，班次背景采用半透明填充，圆角更克制
 - **底部导航栏自定义**：「我的 → 底部导航栏」可分别开启或关闭日历、班次、提醒、统计入口；「我的」始终显示，默认全部显示
 
 ### 🔔 提醒跟着班次走
@@ -76,7 +77,8 @@
 - **JSON 备份与恢复**：换手机、重装都能搬，恢复失败自动回滚
 - **云盘 / NAS 同步（WebDAV）**：坚果云、Nextcloud、群晖、威联通都行
   —— 本地始终是主副本，断网、关同步都不影响使用
-- 主题跟随系统 / 浅色 / 深色，首次启动有权限引导
+- 主题跟随系统 / 浅色 / 深色（当前选项高亮）；Android 12+ 可在「我的 → 主题」开启动态取色，默认使用应用主题色
+- 月历、周视图、日视图与桌面小组件统一使用半透明班次色块，深色模式下提高着色比例，避免颜色变暗难辨
 
 ---
 
@@ -105,7 +107,7 @@
 | 数据 | Room（本地数据库）+ DataStore（设置） |
 | 同步 | WebDAV（一套协议同时覆盖云盘与 NAS） |
 
-核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 118 个用例）。
+核心规则都写成了不依赖 Android 框架的纯逻辑，所以能直接用单元测试覆盖（目前 125 个用例）。
 
 想自己编译：见 [docs/开发环境.md](docs/开发环境.md)。
 
@@ -113,15 +115,15 @@
 
 ## 下载与安装
 
-- **最新版本（v1.9.0，GitHub Releases）**：
-  [SchedulingAssistant-1.9.0-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.9.0/SchedulingAssistant-1.9.0-release.apk)
+- **最新版本（v1.10.0，GitHub Releases）**：
+  [SchedulingAssistant-1.10.0-release.apk](https://github.com/Amon-z/SDA-P/releases/download/v1.10.0/SchedulingAssistant-1.10.0-release.apk)
 - **GitHub Releases**（源码与历史版本）：[Releases](https://github.com/Amon-z/SDA-P/releases/latest)
 - **国内直连（v1.7.1 历史版本）**：
   [SchedulingAssistant-1.7.1-release.apk](https://gitee.com/zpf666/SDA-P/releases/download/v1.7.1/SchedulingAssistant-1.7.1-release.apk)（Gitee）
 - **安装与升级说明**：[dist/安装说明.md](dist/安装说明.md)
 - **版本历史**：[CHANGELOG.md](CHANGELOG.md)
 - 注意：**v1.7.2 起使用新的发布签名密钥**，与此前 v1.7.1 发布包不能直接覆盖升级；
-  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.9.0 与 v1.7.2、v1.8.0 使用同一签名，可直接覆盖升级。
+  从 v1.7.1 及更早版本升级需先导出 JSON 备份、卸载后重装再导入。v1.10.0 与 v1.7.2、v1.8.0、v1.9.0 使用同一签名，可直接覆盖升级。
 
 ---
 
