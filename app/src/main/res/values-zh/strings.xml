@@ -426,7 +426,7 @@
     <string name="no_shift_type_selected">请至少选择一个班次类型</string>
 
     <!-- 桌面小组件 -->
-    <string name="weekly_widget_title">本周排班</string>
-    <string name="weekly_widget_description">显示本周周一至周日的排班</string>
+    <string name="weekly_widget_title">七日排班</string>
+    <string name="weekly_widget_description">显示前两天、今天和后四天的排班</string>
     <string name="weekly_widget_no_shift">—</string>
 </resources>

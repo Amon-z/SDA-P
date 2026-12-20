@@ -63,7 +63,7 @@ internal fun resolveWeeklyWidgetTheme(context: Context, themeMode: Int): WeeklyW
  * 按小组件可用高度选择布局。
  *
  * 桌面通常以 4×4≈250dp、4×3≈180dp、4×2≈110dp 上报尺寸；尺寸缺失时保留标准布局，
- * 4×2 使用同样的周一到周日七行排列，仅缩小行高、间距和字号。
+ * 4×2 使用同样的七天七行排列，仅缩小行高、间距和字号。
  */
 internal fun selectWeeklyWidgetLayout(minHeightDp: Int): WeeklyWidgetLayout =
     if (minHeightDp in 1 until SMALL_LAYOUT_MAX_HEIGHT_DP) {
@@ -72,7 +72,7 @@ internal fun selectWeeklyWidgetLayout(minHeightDp: Int): WeeklyWidgetLayout =
         WeeklyWidgetLayout.FULL
     }
 
-/** 将本周排班模型绑定到 RemoteViews。独立出来便于用 Robolectric 验证布局绑定。 */
+/** 将七天排班模型绑定到 RemoteViews。独立出来便于用 Robolectric 验证布局绑定。 */
 internal object WeeklyScheduleWidgetRenderer {
 
     private data class SlotStyle(

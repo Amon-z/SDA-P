@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** 桌面小组件：显示本周（周一至周日）的排班。 */
+/** 桌面小组件：显示前两天、今天和后四天共 7 天的排班。 */
 class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
@@ -43,7 +43,7 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                     WidgetEntryPoint::class.java
                 ).weeklyScheduleWidgetUpdater().updateAll(optionOverrides)
             } catch (error: Throwable) {
-                Log.w(TAG, "更新本周排班小组件失败", error)
+                Log.w(TAG, "更新七天排班小组件失败", error)
             } finally {
                 pendingResult.finish()
             }

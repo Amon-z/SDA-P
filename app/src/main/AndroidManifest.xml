@@ -80,7 +80,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- 桌面小组件：显示本周周一至周日的排班 -->
+        <!-- 桌面小组件：显示前两天、今天和后四天共 7 天的排班 -->
         <receiver
             android:name=".widget.WeeklyScheduleWidgetProvider"
             android:enabled="true"

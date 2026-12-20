@@ -47,7 +47,7 @@ class BootReceiver : BroadcastReceiver() {
                     ?.let { Log.w(TAG, "重排班次提醒失败", it) }
                 runCatching { widgetUpdater.updateAll() }
                     .exceptionOrNull()
-                    ?.let { Log.w(TAG, "刷新本周排班小组件失败", it) }
+                    ?.let { Log.w(TAG, "刷新七天排班小组件失败", it) }
             } finally {
                 pending.finish()
             }

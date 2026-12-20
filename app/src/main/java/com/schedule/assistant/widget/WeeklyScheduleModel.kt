@@ -5,9 +5,7 @@ import com.schedule.assistant.core.toKey
 import com.schedule.assistant.data.db.entity.ShiftEntity
 import com.schedule.assistant.data.db.entity.ShiftTypeEntity
 import com.schedule.assistant.domain.CycleScheduler
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /** 小组件中展示的一条班次（只保留视觉需要的短标签和颜色）。 */
 data class WidgetShift(
@@ -26,10 +24,10 @@ data class WidgetDay(
     val isToday: Boolean
 )
 
-/** 本周排班的纯数据模型。 */
+/** 滚动七天排班的纯数据模型。 */
 data class WeeklyScheduleModel(
-    val weekStart: LocalDate,
-    val weekEnd: LocalDate,
+    val rangeStart: LocalDate,
+    val rangeEnd: LocalDate,
     val rangeLabel: String,
     val days: List<WidgetDay>
 )
@@ -37,31 +35,32 @@ data class WeeklyScheduleModel(
 /**
  * 把排班数据转换成小组件模型。
  *
- * 一周范围固定按“周一 00:00 ~ 周日 23:59”计算，不依赖系统周起始日设置。
+ * 始终以今天为锚点展示 7 天：前两天、今天和后四天。
  */
 object WeeklyScheduleBuilder {
 
     const val MAX_VISIBLE_SHIFTS = 2
+    private const val DAYS_BEFORE_TODAY = 2L
+    private const val DAYS_AFTER_TODAY = 4L
+    private const val DISPLAY_DAY_COUNT = 7L
     private const val FALLBACK_COLOR = 0xFF607D8B.toInt()
     private const val FALLBACK_LABEL = "班"
     private const val REST_LABEL = "休"
 
-    fun weekRange(date: LocalDate): Pair<LocalDate, LocalDate> {
-        val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        return monday to monday.plusDays(6)
-    }
+    fun displayRange(today: LocalDate): Pair<LocalDate, LocalDate> =
+        today.minusDays(DAYS_BEFORE_TODAY) to today.plusDays(DAYS_AFTER_TODAY)
 
     fun build(
         today: LocalDate,
         shifts: List<ShiftEntity>,
         types: List<ShiftTypeEntity>
     ): WeeklyScheduleModel {
-        val (weekStart, weekEnd) = weekRange(today)
+        val (rangeStart, rangeEnd) = displayRange(today)
         val shiftsByDate = shifts.groupBy { it.date }
         val typesById = types.associateBy { it.id }
 
-        val days = (0L..6L).map { offset ->
-            val date = weekStart.plusDays(offset)
+        val days = (0L until DISPLAY_DAY_COUNT).map { offset ->
+            val date = rangeStart.plusDays(offset)
             val dayShifts = shiftsByDate[date.toKey()].orEmpty().sortedWith(
                 compareBy<ShiftEntity> { sortableStartTime(it.startTime) }
                     .thenBy { it.id }
@@ -80,9 +79,9 @@ object WeeklyScheduleBuilder {
         }
 
         return WeeklyScheduleModel(
-            weekStart = weekStart,
-            weekEnd = weekEnd,
-            rangeLabel = formatRange(weekStart, weekEnd),
+            rangeStart = rangeStart,
+            rangeEnd = rangeEnd,
+            rangeLabel = formatRange(rangeStart, rangeEnd),
             days = days
         )
     }

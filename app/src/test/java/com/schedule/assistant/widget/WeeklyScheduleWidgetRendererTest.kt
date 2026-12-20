@@ -27,9 +27,9 @@ import java.time.LocalDate
 class WeeklyScheduleWidgetRendererTest {
 
     @Test
-    fun `RemoteViews 按周一到周日绑定班次、空状态和溢出数量`() {
+    fun `RemoteViews 按前两天、今天和后四天绑定班次、空状态和溢出数量`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val today = LocalDate.of(2026, 12, 16)
+        val today = LocalDate.of(2026, 12, 17)
         val greenType = ShiftTypeEntity(
             id = 1L,
             name = "门诊早班",
@@ -55,11 +55,11 @@ class WeeklyScheduleWidgetRendererTest {
         val rendered = remoteViews.apply(context, FrameLayout(context))
 
         assertEquals(
-            listOf("周一 14", "周二 15", "周三 16", "周四 17", "周五 18", "周六 19", "周日 20"),
+            listOf("周二 15", "周三 16", "周四 17", "周五 18", "周六 19", "周日 20", "周一 21"),
             DAY_LABEL_IDS.map { rendered.findViewById<TextView>(it).text.toString() }
         )
         assertEquals(
-            "12月14日 - 12月20日",
+            "12月15日 - 12月21日",
             rendered.findViewById<TextView>(R.id.widget_date_range).text.toString()
         )
         assertEquals(
@@ -128,9 +128,9 @@ class WeeklyScheduleWidgetRendererTest {
     }
 
     @Test
-    fun `4x2 仍按周一到周日七行横向排列并缩小行高与字号`() {
+    fun `4x2 仍按前两天、今天和后四天七行横向排列并缩小行高与字号`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val today = LocalDate.of(2026, 12, 16)
+        val today = LocalDate.of(2026, 12, 17)
         val greenType = ShiftTypeEntity(
             id = 1L,
             name = "门诊早班",
@@ -145,12 +145,12 @@ class WeeklyScheduleWidgetRendererTest {
             endTime = "14:00",
             color = 0xFFFF9800.toInt()
         )
-        val sunday = LocalDate.of(2026, 12, 20)
+        val lastDay = LocalDate.of(2026, 12, 21)
         val shifts = listOf(
             shift(today, greenType, "08:00", 1L),
             shift(today, orangeType, "12:00", 2L),
             shift(today, greenType, "18:00", 3L),
-            shift(sunday, orangeType, "12:00", 4L)
+            shift(lastDay, orangeType, "12:00", 4L)
         )
         val model = WeeklyScheduleBuilder.build(today, shifts, listOf(greenType, orangeType))
         val rendered = WeeklyScheduleWidgetRenderer.build(
@@ -173,7 +173,7 @@ class WeeklyScheduleWidgetRendererTest {
                 standard.findViewById<TextView>(R.id.widget_day_label_2).textSize
         )
         assertEquals(
-            listOf("周一 14", "周二 15", "周三 16", "周四 17", "周五 18", "周六 19", "周日 20"),
+            listOf("周二 15", "周三 16", "周四 17", "周五 18", "周六 19", "周日 20", "周一 21"),
             DAY_LABEL_IDS.map { rendered.findViewById<TextView>(it).text.toString() }
         )
         assertEquals(
@@ -295,8 +295,8 @@ class WeeklyScheduleWidgetRendererTest {
             )
         }
         val model = WeeklyScheduleModel(
-            weekStart = monday,
-            weekEnd = monday.plusDays(6),
+            rangeStart = monday,
+            rangeEnd = monday.plusDays(6),
             rangeLabel = "12月14日 - 12月20日",
             days = days
         )
@@ -342,8 +342,8 @@ class WeeklyScheduleWidgetRendererTest {
             )
         }
         val model = WeeklyScheduleModel(
-            weekStart = monday,
-            weekEnd = monday.plusDays(6),
+            rangeStart = monday,
+            rangeEnd = monday.plusDays(6),
             rangeLabel = "12月14日 - 12月20日",
             days = days
         )

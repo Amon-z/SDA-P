@@ -34,7 +34,7 @@ interface WidgetEntryPoint {
 }
 
 /**
- * 本周排班小组件的刷新协调器。
+ * 滚动七天排班小组件的刷新协调器。
  *
  * 观察排班、班次类型与主题设置 Flow，任何增删改、周期铺排、清除、备份恢复、同步落库
  * 或深浅色设置变化后都会刷新；另外由 AppWidgetProvider 在添加/缩放/30 分钟周期更新时触发。
@@ -63,7 +63,7 @@ class WeeklyScheduleWidgetUpdater @Inject constructor(
                         throw cancelled
                     } catch (error: Exception) {
                         // 单次刷新失败不能让观察协程永久退出，否则后续排班变化将不再刷新。
-                        Log.w(TAG, "刷新本周排班小组件失败", error)
+                        Log.w(TAG, "刷新七天排班小组件失败", error)
                     }
                 }
         }
@@ -75,10 +75,10 @@ class WeeklyScheduleWidgetUpdater @Inject constructor(
         if (widgetIds.isEmpty()) return
 
         val today = LocalDate.now()
-        val (weekStart, weekEnd) = WeeklyScheduleBuilder.weekRange(today)
-        val weekShifts = shiftRepository.getBetween(weekStart.toKey(), weekEnd.toKey())
+        val (rangeStart, rangeEnd) = WeeklyScheduleBuilder.displayRange(today)
+        val rangeShifts = shiftRepository.getBetween(rangeStart.toKey(), rangeEnd.toKey())
         val types = shiftTypeRepository.getAll()
-        val model = WeeklyScheduleBuilder.build(today, weekShifts, types)
+        val model = WeeklyScheduleBuilder.build(today, rangeShifts, types)
         val themeMode = settingsRepository.settings.first().themeMode
         val theme = resolveWeeklyWidgetTheme(context, themeMode)
         val viewsByLayout = mutableMapOf<WeeklyWidgetLayout, RemoteViews>()

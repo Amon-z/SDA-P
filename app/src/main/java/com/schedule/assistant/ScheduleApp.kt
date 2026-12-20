@@ -56,7 +56,7 @@ class ScheduleApp : Application(), Configuration.Provider {
         }
         // 启动提醒闭环：班表或规则一变，系统闹钟自动重排
         reminderCoordinator.start(appScope)
-        // 排班、班次类型或应用内主题变化后，自动刷新桌面上的本周排班小组件
+        // 排班、班次类型或应用内主题变化后，自动刷新桌面上的七天排班小组件
         widgetUpdater.start(appScope)
     }
 
@@ -74,7 +74,7 @@ class ScheduleApp : Application(), Configuration.Provider {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w(TAG, "深浅色模式切换后刷新本周排班小组件失败", error)
+                Log.w(TAG, "深浅色模式切换后刷新七天排班小组件失败", error)
             }
         }
     }
